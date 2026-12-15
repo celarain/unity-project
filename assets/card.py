@@ -24,6 +24,8 @@ def update(args):
         card = next((c for c in db["cards"] if c["id"]==args.id),None)
         if card is None:
             raise SystemExit("Unknown card")
+        if args.cmd=="seen":
+            card["seen"]=True
         if args.cmd=="move":
             if args.proof:
                 suffix = args.proof.suffix.lower()
@@ -35,9 +37,12 @@ def update(args):
                 card["proofs"].append(rel)
             if args.state=="review" and not card["proofs"]:
                 raise SystemExit("Review requires evidence")
+            card.pop("marked",None)
+            if args.state=="review" and getattr(args,"marked",False):
+                card["marked"]=True
             card["state"]=args.state
     card["changed"]=datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-    if args.note:
+    if getattr(args,"note",None):
         card["notes"].append(dict(time=card["changed"],text=args.note))
     temp=FILE.with_suffix(".tmp")
     temp.write_text(json.dumps(db,ensure_ascii=False,indent=2)+"\n","utf8")
@@ -58,11 +63,13 @@ if __name__=="__main__":
     m=sub.add_parser("move")
     m.add_argument("id",type=int)
     m.add_argument("state",choices=STATES)
+    m.add_argument("--marked",action="store_true",help="Restore a lost browser check when moving to review")
     m.add_argument("--proof",type=Path)
     m.add_argument("--note")
     t=sub.add_parser("note")
     t.add_argument("id",type=int)
     t.add_argument("note")
+    sub.add_parser("seen").add_argument("id",type=int)
     sub.add_parser("list")
     args=p.parse_args()
     if args.cmd=="list":

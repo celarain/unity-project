@@ -56,16 +56,32 @@ def card_path(c):
     return f'journal/cards/{c["id"]:04d}.html'
 
 
+def viewed(c):
+    if c.get("seen") and c["state"] != "review":
+        return '<span class="tag">' + tr("Viewed", "Vista") + '</span>'
+    if c["state"] != "review":
+        return ""
+    num = f'{c["id"]:04d}'
+    label = tr("Mark as viewed", "Marcar como vista")
+    return (f'<label class="view-label"><input type="checkbox" class="view-toggle" '
+            f'data-number="{num}" aria-label="{label} · {num}">{tr("Viewed","Vista")}</label>')
+
+
+def mark_all():
+    return '<button type="button" class="view-all" hidden></button>'
+
+
 def row(c):
     lane = h(LANES.get(c["lane"], c["lane"]))
-    return (f'<a class="ticket" href="/{card_path(c)}"><small>#{c["id"]:04d} · {lane} · '
+    return (f'<div class="ticket"><a class="ticket-link" href="/{card_path(c)}"><small>#{c["id"]:04d} · {lane} · '
             f'{h(c["milestone"])}</small><strong>{h(c["title"])}</strong>'
-            f'<span class="tag {c["state"]}">{STATES[c["state"]]}</span></a>')
+            f'<span class="tag {c["state"]}">{STATES[c["state"]]}</span></a>{viewed(c)}</div>')
 
 
 def detail(c):
     body = (f'<small>#{c["id"]:04d} · {h(LANES.get(c["lane"], c["lane"]))} · {h(c["milestone"])}</small>'
             f'<h1>{h(c["title"])}</h1><span class="tag {c["state"]}">{STATES[c["state"]]}</span>')
+    body += viewed(c)
     for quote in c.get("quotes", []):
         body += f'<blockquote>{h(quote)}</blockquote>'
     if c.get("notes"):
@@ -89,6 +105,7 @@ def groups(cards, states):
         group = [c for c in cards if c["state"] == state]
         opened = " open" if group else ""
         parts.append(f'<details id="s-{state}"{opened}><summary>{STATES[state]} <b>{len(group)}</b></summary>'
+                     + (mark_all() if state=="review" and group else "")
                      + ("".join(map(row, group)) or tr("No cards", "Sin tarjetas")) + "</details>")
     return "".join(parts)
 
@@ -145,7 +162,7 @@ def render():
         total = sum(c["milestone"] == milestone for c in cards)
         done = sum(c["milestone"] == milestone for c in closed)
         progress += f'<span>{h(milestone)} · {done}/{total} {STATES["closed"].lower()}</span>'
-    add(B,JOURNAL,BOARD,f'<h1>{BOARD}</h1><div class="filters">{selector}{progress}</div><div class="board">{columns}</div>')
+    add(B,JOURNAL,BOARD,f'<h1>{BOARD}</h1><div class="filters">{selector}{progress}{mark_all()}</div><div class="board">{columns}</div>')
 
     if not menus[IDEAS]:
         menus[IDEAS].append("ideas.html")
@@ -163,9 +180,14 @@ def render():
             f'<div class="shortcuts">{link(B,BOARD)}{link(ROAD,pages[ROAD][1])}{link(targets[IDEAS],IDEAS)}</div></section>'
             f'<div class="stats">{stats}</div><div class="split"><section>{current}{link(SHIP,pages[SHIP][1]+" →")}</section>'
             f'<section><h2>{tr("Needs your input","Pendiente de ti")}</h2>'
-            + ("".join(map(row,focus)) or tr("Nothing pending","Nada pendiente"))+"</section></div>")
+            + mark_all() + ("".join(map(row,focus)) or tr("Nothing pending","Nada pendiente"))+"</section></div>")
     add("index.html",HOME,HOME,home)
 
+    # Include the entire review index even on filtered pages. Never edit cards from a browser.
+    review = {f'{c["id"]:04d}': [c["title"], c.get("marked", False)]
+              for c in active if c["state"] == "review"}
+    encoded = h(json.dumps(review, ensure_ascii=False))
+    store_key = h(CONFIG["slug"])
     output = {"search.json": json.dumps(index,ensure_ascii=False).encode()}
     for file in ("wiki.css","wiki.js","landscape.svg"):
         output[file] = (TOOLS/file).read_bytes()
@@ -182,7 +204,7 @@ def render():
         page = f'''<!doctype html><html lang="{LANG}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{h(title)} · {NAME}</title><link rel="stylesheet" href="/wiki.css">
-<script src="/wiki.js" defer></script></head><body>
+<script src="/wiki.js" defer></script></head><body data-wiki="{store_key}" data-review="{encoded}">
 <header><div class="bar"><a href="/" class="brand"><i>✦</i>{NAME} <span> / Wiki</span></a>
 <button id="theme" aria-label="{tr("Toggle theme","Cambiar tema")}">◐</button>
 <div class="search"><input id="find" type="search" aria-label="{search}" placeholder="{search}   /" autocomplete="off">

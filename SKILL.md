@@ -56,6 +56,8 @@ Capture the player fantasy, repeatable action, meaningful decision, feedback and
 
 ## Manage
 
+On each new project, run `python tools/test_reviews.py` from the generated wiki with Chrome available. Verify individual and bulk selection, filters, persistence, the detail view, copying the list and clearing marks. These selections stay local to the browser. Preserve a read-only server. When the user pastes the `Vistas:` or `Viewed:` list into chat, match the card IDs and titles in that project and run `python tools/card.py seen N` for each match. Use `move N closed` only for accepted work that passed review. Keep unresolved issues open. A reading mark grants no design approval.
+
 Use one card per independently verifiable outcome. Reuse an existing card when possible. Record the original request, owner, milestone, scope, paths, acceptance test and evidence. Keep one current milestone with a clear finish. Route by the ownership map in AGENTS.md. When delegation is authorized, assign separate scopes, include the card number and original evidence, and check for active workers first. Otherwise work sequentially in the relevant role. Respect local coordinator-only rules. Keep shared files with their owner.
 
 Run commands from the wiki. Use real IDs and paths. Inspect the existing CLI before use.
@@ -84,4 +86,4 @@ Inspect a real screenshot of the affected view. For setup, capture the served wi
 
 ## Improve
 
-Distinguish a game decision from a reusable method. Record game-specific changes in that game's wiki. When asked to improve the shared workflow, update this skill or its templates, test in a disposable workspace, and validate both creation and resume. Check collision refusal, journal transitions, served links and clean Git boundaries. Changes to the starter apply to future games. Migrate existing projects only within explicit scope.
+Distinguish a game decision from a reusable method. Record game-specific changes in that game's wiki. When asked to improve the shared workflow, update this skill or its templates, test in a disposable workspace, and validate both creation and resume. Run `python scripts/test_journal.py` from the skill folder for changes to the journal. Check collision refusal, journal transitions, served links and clean Git boundaries. Changes to the starter apply to future games. Migrate existing projects only within explicit scope.
