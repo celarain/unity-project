@@ -1,0 +1,36 @@
+# Run from a dedicated shell after reserving the machine's editor slot.
+param([ValidateRange(2,5)][int]$Slot=2, [int]$Card=1, [string]$Unity)
+$ErrorActionPreference='Stop'
+$game=(Resolve-Path "$PSScriptRoot\..\..").Path
+$root=Split-Path $game -Parent
+$clone=Join-Path $root "_worktrees\__SLUG__-$Slot"
+if ($clone.Length -gt 85) { throw "Use a shorter workspace path for Unity package imports." }
+$proof=Join-Path $root ("__SLUG__-data\Captures\{0:D4}" -f $Card)
+$stamp=Get-Date -Format 'yyyyMMdd-HHmmss-fff'
+if (!$Unity) { $Unity='C:\Program Files\Unity\Hub\Editor\6000.7.0f1\Editor\Unity.exe' }
+if (!(Test-Path -LiteralPath $Unity -PathType Leaf)) { throw "Editor missing: $Unity" }
+if ((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory -lt 6MB) { throw 'Less than 6 GiB free' }
+if (Get-Process -Name Unity -ErrorAction SilentlyContinue) { throw 'An editor is already running. Check the queue.' }
+if (!(Test-Path -LiteralPath $clone)) {
+    git clone --no-hardlinks -- $game $clone
+    if ($LASTEXITCODE) { throw 'Clone failed' }
+}
+$expected=git -C $game rev-parse HEAD
+$actual=git -C $clone rev-parse HEAD
+$dirty=git -C $clone status --porcelain
+if ($LASTEXITCODE -or !$expected -or $expected -ne $actual -or $dirty) { throw 'Inspect the clone and synchronize it before testing.' }
+New-Item -ItemType Directory -Force -Path $proof | Out-Null
+$xml=Join-Path $proof "$stamp.xml"
+$log=Join-Path $proof "$stamp.log"
+$env:DOTNET_PROCESSOR_COUNT='4'
+$self=[Diagnostics.Process]::GetCurrentProcess()
+$self.ProcessorAffinity=15
+$self.PriorityClass='BelowNormal'
+$arguments="-batchmode -nographics -mute -job-worker-count 3 -projectPath `"$clone`" -runTests -testPlatform EditMode -testResults `"$xml`" -logFile `"$log`""
+$proc=Start-Process -FilePath $Unity -ArgumentList $arguments -WindowStyle Hidden -PassThru -Wait
+if ($proc.ExitCode -or !(Test-Path -LiteralPath $xml)) { throw "Check $log" }
+if (Select-String -LiteralPath $log -Pattern 'Asset import failed|DirectoryNotFoundException:|error CS\d+|UnityEngine.Debug:LogError' -Quiet) { throw "Inspect import or compiler errors in $log" }
+[xml]$result=Get-Content -LiteralPath $xml -Raw
+$run=$result.'test-run'
+if ($run.result -ne 'Passed' -or [int]$run.passed -lt 5 -or [int]$run.failed) { throw "Check $xml" }
+Write-Output "$($run.passed) passed at $expected. Results in $xml"

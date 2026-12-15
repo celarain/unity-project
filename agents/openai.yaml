@@ -1,0 +1,4 @@
+interface:
+  display_name: "Unity Project"
+  short_description: "Create and run Unity projects from idea to review"
+  default_prompt: "Use $unity-project to check the current Unity milestone and continue the next authorized task."

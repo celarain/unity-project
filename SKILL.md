@@ -1,0 +1,72 @@
+---
+name: unity-project
+description: Create, design, coordinate, develop, review, resume, and improve Unity games using three local repositories, a Spanish wiki, milestone boards, journal cards, and isolated Unity tests. Use for new Unity game requests and ongoing projects following this workflow.
+---
+
+# Unity Project
+
+Use one workflow across sessions. Keep skill code and documentation in English. Use concise Spanish for the owner and game wiki unless requested otherwise. The Spanish resource under assets is localized game output. Resolve scripts relative to this skill. Respect the target project's own instructions.
+
+## Select the task
+
+Infer the mode from the latest request and workspace. Answer questions directly. A status request calls for inspection. A reference game informs genre and feel. Record only explicit design choices as decisions. Project setup alone does not authorize publication, scheduled jobs or changes to other games.
+
+- New game with a distinct folder → Create, then Design within scope.
+- Existing project or continuation → Resume first.
+- Ideas, production planning, implementation, verification or methodology changes → Design, Manage, Develop, Review or Improve. Combine modes when needed.
+- If the target could be two different games and the choice affects writes, clarify before editing. Inspect and repair partial workspaces individually.
+
+## Create
+
+Use the parent of the user's other games by default. Choose a lowercase slug with optional hyphens. The starter targets Windows, Git, Python 3.10+ with Markdown, Unity 6000.7.0f1, URP and Input System. Match an explicitly requested toolchain and verify compatibility before adapting versions.
+
+```powershell
+$env:PYTHONUTF8 = '1'
+python "<skill>/scripts/project.py" create park --root "<parent>" --brief "<original request>"
+```
+
+The generator initializes three local Git repositories, a queue, an available loopback port, Spanish rules and wiki, two starter scenes, assemblies, layout tests and card 0001 in progress. Inspect the paths and namespace. Fill in Vision, ShipBoard, Status, Open_Questions, Decisiones and Proposals from the brief. Keep the name provisional when only a folder was given. Tailor ownership to the project. Exclude other games' content, credentials, history and artwork.
+
+Commit the reviewed local baseline in each repository before cloning for tests. Start the wiki and validate the generated project as below. After verification, move the setup card to review and record the next concrete decision or task. Report the game path, wiki link, evidence and what is playable. Leave design open if the user requested setup only.
+
+## Resume
+
+Run `python "<skill>/scripts/project.py" status "<game>"` for a read-only summary. Read AGENTS.md, the latest handoff, current milestone, applicable rules and relevant cards. Resolve Docs/ against the sibling wiki. Check branches, local edits, recent commits, active agents, running editors and builds, queue entries and evidence before resuming work. Preserve existing tools, ports, schemas, decisions and pending user changes. Prefer the existing project's commands when they differ from the starter.
+
+For an active working session, reuse the configured wiki if its title and board match. Otherwise start `python tools/wiki_server.py PORT` from the wiki in a hidden background process on loopback. Check the URL and one internal page. Avoid duplicate servers. If another service occupies the port, select an unused one and keep launch settings, config and documents consistent.
+
+## Design
+
+Capture the player fantasy, repeatable action, meaningful decision, feedback and reason to replay. Identify assumptions and open questions. For brainstorming, offer distinct options with a tradeoff and the smallest playable test for each. Link them from the milestone. Track accepted choices with date, scope and validation. Prototype the riskiest decision in greybox with a fast restart. The player decides whether it is fun before investing in polish.
+
+## Manage
+
+Use one card per independently verifiable outcome. Reuse an existing card when possible. Record the original request, owner, milestone, scope, paths, acceptance test and evidence. Keep one current milestone with a clear finish. Route by the ownership map in AGENTS.md. When delegation is authorized, assign separate scopes, include the card number and original evidence, and check for active workers first. Otherwise work sequentially in the relevant role. Respect local coordinator-only rules. Keep shared files with their owner.
+
+Run commands from the wiki. Use real IDs and paths. Inspect the existing CLI before use.
+
+```powershell
+python tools/card.py list
+python tools/card.py new --title "..." --lane gameplay --milestone H1 --state queued --quote "..." --note "..."
+python tools/card.py move 2 doing
+python tools/card.py note 2 "..."
+python tools/card.py move 2 review --proof ../park-data/Captures/0002/result.png --note "..."
+```
+
+Use the card tool for writes. Keep blocked decisions in waiting with a reason and next action. Use later for deferred work. Review does not imply user approval. Close only after the applicable acceptance checks. Keep the board, evidence and handoff in sync. Continue independent authorized work without duplicating tasks.
+
+## Develop
+
+Confirm the card is doing and the scope belongs to the current role. Preserve .meta files, assembly boundaries and existing conventions. Keep deterministic simulation in pure C# with integers, explicit seeds and stable order. Separate input, simulation and presentation. Reproduce failures with revision, steps, seed, tick and player count where applicable. Add a regression test. Keep external assets outside the project unless approved. Use path-specific commits referencing the card. Avoid blanket staging.
+
+## Review
+
+Reserve the editor queue before heavy work. Check other project queues and running processes. Run one heavy job at a time with four cores, below-normal priority, at least 6 GiB free and DOTNET_PROCESSOR_COUNT=4. Use a dedicated process. Release the queue entry with outcome and timestamp even on failure. Never run batch Unity in the main game folder.
+
+For a new starter, from the committed game root run `powershell -NoProfile -File Tools/batch/check.ps1 -Slot 2 -Card 1`. The script creates an isolated local clone under the parent's _worktrees folder. Inspect stale or dirty clones before reuse. Review Unity-generated settings and package lock files after first import. Preserve useful changes with targeted commits. Choose an available slot or fast-forward a verified clean clone. Verify the tested revision, Unity log and NUnit XML. Existing games use their own test and build scripts. Run relevant pure C#, build, player, replay and multiplayer checks when applicable. Distinguish skipped, failed and unrun tests.
+
+Inspect a real screenshot of the affected view. For setup, capture the served wiki and check test results. Store evidence under the sibling data folder in Captures/NNNN. Record what worked, limitations, and how to reproduce. Verify the served journal after moving the card. End with the current milestone, outstanding decisions and next action when relevant.
+
+## Improve
+
+Distinguish a game decision from a reusable method. Record game-specific changes in that game's wiki. When asked to improve the shared workflow, update this skill or its templates, test in a disposable workspace, and validate both creation and resume. Check collision refusal, journal transitions, served links and clean Git boundaries. Changes to the starter apply to future games. Migrate existing projects only within explicit scope.

@@ -1,0 +1,167 @@
+"""Create independent Unity workspaces or inspect their current state."""
+import argparse
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import uuid
+
+ASSETS = Path(__file__).resolve().parents[1] / "assets"
+SYSTEMS = {
+    "Core": [], "Sim": ["Core"], "Bot": ["Sim"], "Net": ["Core"],
+    "Net.Transports": ["Net"], "Camera": ["Core"], "Interaction": ["Sim"],
+    "Rendering": ["Sim"], "Text": [], "Audio": ["Core"], "UI": ["Text"],
+    "Flow": ["Sim"], "Game": ["Sim", "Flow", "UI", "Rendering", "Interaction"]
+}
+
+
+def write(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("x", encoding="utf-8", newline="\n") as f:
+        f.write(text.rstrip() + "\n")
+
+
+def dump(path, obj):
+    write(path, json.dumps(obj, indent=2, ensure_ascii=False))
+
+
+def git(path, *args):
+    return subprocess.check_output(["git", "-C", str(path), *args], encoding="utf8").strip()
+
+
+def choose_port(root):
+    reserved = set()
+    for path in root.glob("*/.claude/launch.json"):
+        try:
+            reserved.update(int(p) for p in re.findall(r'"port"\s*:\s*(\d+)', path.read_text("utf-8-sig")))
+        except (OSError, UnicodeError):
+            continue
+    for port in range(8871, 10000):
+        if port in reserved:
+            continue
+        with socket.socket() as sock:
+            try:
+                sock.bind(("127.0.0.1", port))
+                return port
+            except OSError:
+                continue
+    raise SystemExit("No available wiki port")
+
+
+def unity(game, slug, name):
+    package = slug.replace("-", "_")
+    tokens = {"__GUID__": uuid.uuid4().hex, "__NAME__": name, "__PACKAGE__": package}
+    for path in (ASSETS / "unity").rglob("*"):
+        if path.is_file():
+            text = path.read_text("utf8")
+            for key, value in tokens.items():
+                text = text.replace(key, value)
+            write(game / path.relative_to(ASSETS / "unity"), text)
+    code = game / "Assets/_Project/Code"
+    for system, refs in SYSTEMS.items():
+        asm = name + "." + system
+        dump(code / "Runtime" / system / (asm + ".asmdef"), {
+            "name": asm, "rootNamespace": asm, "references": [name+"."+r for r in refs],
+            "noEngineReferences": system in ("Core", "Sim", "Bot", "Net")})
+    tests = code / "Tests/EditMode"
+    dump(tests / (name+".Tests.asmdef"), {"name": name+".Tests", "includePlatforms":["Editor"],
+         "references":["UnityEngine.TestRunner","UnityEditor.TestRunner"],
+         "overrideReferences":True,"precompiledReferences":["nunit.framework.dll"],
+         "autoReferenced":False,"defineConstraints":["UNITY_INCLUDE_TESTS"]})
+    write(tests / "LayoutTests.cs", (ASSETS / "LayoutTests.cs").read_text().replace("__NS__", name))
+    for item in sorted((game / "Assets").rglob("*")):
+        meta = Path(str(item)+".meta")
+        if item.suffix == ".meta" or meta.exists():
+            continue
+        header = "fileFormatVersion: 2\nguid: "+uuid.uuid4().hex+"\n"
+        if item.is_dir():
+            header += "folderAsset: yes\nDefaultImporter:\n  externalObjects: {}\n"
+        write(meta, header)
+    write(game / ".gitignore", "/[Ll]ibrary/\n/[Tt]emp/\n/[Ll]ogs/\n/obj/\n/UserSettings/\n/Builds/\n.vs/\n.idea/\n*.csproj\n*.sln*\n*.user\n*.unitypackage\n__pycache__/")
+    write(game / ".gitattributes", "*.cs text eol=lf\n*.unity text eol=lf\n*.meta text eol=lf\n*.asset text eol=lf")
+
+
+def create(args):
+    slug = args.slug
+    if not re.fullmatch(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*", slug) or len(slug)>48 or re.fullmatch(
+            r"con|aux|nul|prn|com\d|lpt\d", slug):
+        raise SystemExit("Use a short lowercase folder name starting with a letter, optionally hyphenated.")
+    root = Path(os.path.abspath(args.root))
+    game, wiki, data = [root / (slug+s) for s in ("","-wiki","-data")]
+    queue = root / ("cola_editores_"+slug+".txt")
+    for p in [game, wiki, data, queue, *list((root/"_worktrees").glob(slug+"-[0-9]*"))]:
+        if os.path.lexists(p):
+            raise SystemExit("Already exists. Inspect before resuming: "+str(p))
+    if not shutil.which("git") or not importlib.util.find_spec("markdown"):
+        raise SystemExit("Requires Git and Python Markdown.")
+    port = choose_port(root)
+    name = "".join(t.capitalize() for t in slug.split("-"))
+    if name.lower() in ("system","unityengine","unityeditor","nunit","microsoft"):
+        name = "Game"+name
+    for repo in (game,wiki,data):
+        repo.mkdir()
+        git(repo,"init","-b","main")
+    queue.touch(exist_ok=False)
+    for folder in ("Captures/0001","Builds","Logs"):
+        (data/folder).mkdir(parents=True)
+    write(data/".gitignore","Captures/\nBuilds/\nLogs/")
+    write(data/"README.md","# "+name+"\n\nLocal evidence in Captures/NNNN, builds in Builds, logs in Logs.")
+    write(wiki/".gitignore","site/\n__pycache__/\n*.lock\n*.tmp")
+    for tool in ("card.py","wiki_server.py"):
+        write(wiki/"tools"/tool,(ASSETS/tool).read_text("utf8"))
+    dump(wiki/"config.json",{"name":name,"port":port,"slug":slug})
+    dump(game/".claude/launch.json",{"version":"0.0.1","configurations":[
+        {"name":"wiki","runtimeExecutable":"python","runtimeArgs":["../"+slug+"-wiki/tools/wiki_server.py",str(port)],"port":port}]})
+    docs = json.loads((ASSETS/"wiki.es.json").read_text("utf8"))
+    for rel, text in docs.items():
+        text = text.replace("__SLUG__",slug).replace("__NAME__",name).replace("__PORT__",str(port))
+        write((game if rel=="AGENTS.md" else wiki/"docs")/rel,text)
+    subprocess.run([sys.executable,"tools/card.py","new","--lane","motor","--state","doing",
+                    "--title","Preparar y verificar el proyecto","--quote",args.brief],cwd=wiki,check=True)
+    unity(game,slug,name)
+    write(game/"Tools/batch/check.ps1",(ASSETS/"check.ps1").read_text("utf8").replace("__SLUG__",slug))
+    subprocess.run([sys.executable,"tools/wiki_server.py","--build"],cwd=wiki,check=True)
+    print(json.dumps({"game":str(game),"wiki":str(wiki),"data":str(data),"port":port}))
+
+
+def status(game):
+    game = Path(os.path.abspath(game))
+    root = game.parent
+    if root.name == "_worktrees":
+        game = root.parent / re.sub(r"-\d+$","",game.name)
+        root = game.parent
+    wiki, data = [root/(game.name+s) for s in ("-wiki","-data")]
+    for repo in (game,wiki,data):
+        if (repo/".git").exists():
+            print(repo, git(repo,"status","--short","--branch")[:1600])
+        else:
+            print("Check repository:", repo)
+    for p in [game/"ProjectSettings/ProjectVersion.txt",game/".claude/launch.json",
+              wiki/"docs/ShipBoard.md",root/("cola_editores_"+game.name+".txt")]:
+        if p.is_file():
+            text = p.read_text("utf-8-sig",errors="replace")
+            print(p, text[-500:] if p.suffix==".txt" else text[:1200])
+    if (wiki/"cards.json").exists():
+        for c in json.loads((wiki/"cards.json").read_text("utf-8-sig"))["cards"]:
+            if c["state"] in ("doing","queued","review","waiting"):
+                print(c["id"],c["state"],c["lane"],c["title"])
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command",required=True)
+    new = commands.add_parser("create")
+    new.add_argument("slug")
+    new.add_argument("--root",type=Path,required=True)
+    new.add_argument("--brief",required=True)
+    commands.add_parser("status").add_argument("game",type=Path)
+    args = parser.parse_args()
+    if args.command=="create":
+        create(args)
+    else:
+        status(args.game)

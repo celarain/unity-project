@@ -1,0 +1,17 @@
+{
+  "AGENTS.md": "# __NAME__ · trabajo en equipo\n\nResponder en español, breve y concreto. Usar $unity-project para el ciclo de trabajo. Docs/ equivale a ../__SLUG__-wiki/docs/. Consultar Vision.md, ShipBoard.md, Rules/CEO.md y las reglas del dominio. Trabajar con tarjeta en marcha. El CEO coordina y revisa. Cada responsable mantiene su ámbito.\n\n- motor · Core, Game, herramientas, compilación, paquetes, ajustes y ensamblados\n- sim · Sim, Bot y equilibrio\n- red · Net y Net.Transports\n- gameplay · Camera, Interaction, Flow y lógica de UI\n- arte · Rendering y presentación de UI\n- historia · Text, nombres y localización\n- audio · Audio\n- qa · Pruebas y evidencias\n- diario · Tarjetas y documentación\n\nSimulación determinista. Commits por rutas. Unity en lote solo en ../_worktrees/__SLUG__-N con turno. Pruebas en ../__SLUG__-data/Captures/NNNN/.",
+  "Vision.md": "# Visión\n\nLa petición inicial consta en la tarjeta 0001. Describir aquí la experiencia que se quiere probar cuando se acuerde.",
+  "ShipBoard.md": "# Tablero de envío\n\n## Ahora\n\nH0 · Validar el proyecto y acordar qué decisión del jugador merece un prototipo.",
+  "Roadmap.md": "# Hitos\n\n## H0 · Base e ideas\n\nComprobar el entorno y definir la primera prueba.\n\n## H1 · Prototipo gris\n\nProbar el bucle mínimo y decidir jugando si merece otra iteración antes de pulir.",
+  "Open_Questions.md": "# Preguntas abiertas\n\n¿Qué hace el jugador y por qué querría repetir?",
+  "Proposals/Ideas.md": "# Ideas\n\nRegistrar cada propuesta con su objetivo, decisión jugable y prueba mínima. Separar propuestas y decisiones aprobadas.",
+  "Decisiones.md": "# Decisiones\n\nConservar fecha, alcance y criterio de validación de cada acuerdo.",
+  "Status.md": "# Estado\n\nBase en preparación. Consultar el diario para ver los resultados de validación.",
+  "Rules/CEO.md": "# Organización\n\nAl retomar, cotejar el último traspaso, tablero, diario, procesos, agentes y Git. Wiki local en el puerto __PORT__. Registrar petición, responsable, alcance, criterio de aceptación y evidencia. Usar python tools/card.py desde la wiki. Un encargo por tarjeta. Revisar la entrega y registrar el siguiente paso. Solo el usuario decide si el prototipo divierte.",
+  "Rules/Git.md": "# Git y Unity\n\nCommits por rutas en cada repositorio. Reservar turno en ../cola_editores___SLUG__.txt y comprobar las demás colas. Una carga pesada por máquina. Cuatro núcleos, prioridad inferior a la normal, DOTNET_PROCESSOR_COUNT=4 y 6 GB libres. Unity en lote en un clon local aislado y actualizado. No tocar cambios ajenos.",
+  "Rules/Code.md": "# Código\n\nSeparar simulación, órdenes y presentación. Compilar, probar y revisar la captura antes de entregar.",
+  "Rules/Sim.md": "# Simulación\n\nC# puro con enteros, semilla explícita y paso fijo. Verificar que repetir las órdenes produce el mismo estado.",
+  "Rules/Net.md": "# Red\n\nLos ensamblados reservados no implican multijugador. Si se aprueba, definir autoridad y probar con clientes separados.",
+  "Rules/Art.md": "# Arte\n\nComprobar lectura y siluetas a escala de juego. Validar primero el prototipo gris. Mantener fuera los recursos externos sin aprobar.",
+  "Rules/Folders.md": "# Carpetas\n\nAssets/_Project agrupa Code/Runtime, Code/Tests/EditMode, Scenes y Rendering. Conservar los .meta. Guardar pruebas, compilaciones y registros fuera de Unity."
+}
