@@ -48,7 +48,7 @@ In Claude Code, CLI sessions, or hosts without these actions, give the verified 
 
 Run `python "<skill>/scripts/project.py" status "<game>"` for a read-only summary. Read AGENTS.md, the latest handoff, current milestone, applicable rules and relevant cards. Resolve Docs/ against the sibling wiki. Check branches, local edits, recent commits, active agents, running editors and builds, queue entries and evidence before resuming work. Preserve existing tools, ports, schemas, decisions and pending user changes. Prefer the existing project's commands when they differ from the starter.
 
-For an active working session, reuse the configured wiki if its title and board match. Otherwise start `python tools/wiki_server.py PORT` from the wiki in a hidden background process on loopback. Check the URL and one internal page. Avoid duplicate servers. If another service occupies the port, select an unused one and keep launch settings, config and documents consistent.
+For an active working session, reuse the configured wiki if its title and board match. Otherwise start `python tools/wiki_server.py PORT` from the wiki in a hidden background process on loopback. Check the home page, the journal board and a document page. Keep Home, Journal, Project, Proposals and Rules as separate sections. Put new proposals under docs/Proposals and domain guidance under docs/Rules. Verify existing links and card evidence when changing navigation. Avoid duplicate servers. If another service occupies the port, select an unused one and keep launch settings, config and documents consistent.
 
 ## Design
 

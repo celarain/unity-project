@@ -112,7 +112,7 @@ def create(args):
     write(data/".gitignore","Captures/\nBuilds/\nLogs/")
     write(data/"README.md","# "+name+"\n\nLocal evidence in Captures/NNNN, builds in Builds, logs in Logs.")
     write(wiki/".gitignore","site/\n__pycache__/\n*.lock\n*.tmp")
-    for tool in ("card.py","wiki_server.py"):
+    for tool in ("card.py","wiki_server.py","wiki.css","wiki.js","landscape.svg"):
         write(wiki/"tools"/tool,(ASSETS/tool).read_text("utf8"))
     dump(wiki/"config.json",{"name":name,"port":port,"slug":slug,"language":args.language})
     dump(game/".claude/launch.json",{"version":"0.0.1","configurations":[

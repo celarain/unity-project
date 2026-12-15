@@ -56,9 +56,11 @@ In Claude Code, open the game folder and run `/unity-project Resume this game an
 
 Should the player guide the nearest ship or help the one drifting fastest? Write that question on a card, build one small encounter and watch someone play it.
 
-![Beacon's generated English wiki showing the lighthouse milestone and the first gameplay task](docs/journal.png)
+![Beacon's generated English wiki showing the lighthouse milestone and a pending decision](docs/journal.png)
 
 *The local wiki with sample project data. New wikis default to English. Ask for a Spanish wiki or pass `--language es` to the generator.*
+
+The wiki groups pages under **Home**, **Journal**, **Project**, **Proposals** and **Rules**. Open the journal to filter the board by department or inspect the evidence on a card. Press `/` to search by task number or document text.
 
 ### Try these prompts in the same project
 
