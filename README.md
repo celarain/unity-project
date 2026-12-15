@@ -1,4 +1,4 @@
-![Unity Project — A Codex skill for taking a game idea to a playable prototype](docs/cover.png)
+![Unity Project — From a game idea to a playable prototype with Codex and Claude Code](docs/cover.png)
 
 <p align="center">
   <a href="#quick-start"><strong>Quick start</strong></a> &nbsp; · &nbsp;
@@ -7,25 +7,39 @@
   <a href="SKILL.md">Skill instructions</a>
 </p>
 
-**Start a Unity game with Codex. Come back next week and pick up where you left off.**
+**Start a Unity game with Codex or Claude Code. Come back next week and pick up where you left off.**
 
-Unity Project gives your game a local wiki, a task board and a clean Unity starter. When you return, Codex can check the current milestone against Git, open tasks and test results. Your design decisions live alongside the project, so you can start a fresh chat without retelling the whole story.
+Unity Project gives your game a local wiki, a task board and a clean Unity starter. When you return, either assistant can check the current milestone against Git, open tasks and test results. Your design decisions live alongside the project, so you can start a fresh chat without retelling the whole story.
 
 ## Quick start
 
-**Windows** · **Unity 6000.7.0f1** · **Git** · **Python 3.10+** · **Codex**
+**Windows** · **Unity 6000.7.0f1** · **Git** · **Python 3.10+** · **Codex or Claude Code**
 
-Install the skill in your personal Codex skills folder from PowerShell.
+In PowerShell, install Markdown and choose the skill directory for your assistant. Run one or both clone commands.
 
 ```powershell
 python -m pip install Markdown
-git clone https://github.com/celarain/unity-project.git "$HOME\.codex\skills\unity-project"
+# Codex
+git clone https://github.com/celarain/unity-project.git "$HOME\.agents\skills\unity-project"
+
+# Claude Code
+git clone https://github.com/celarain/unity-project.git "$HOME\.claude\skills\unity-project"
 ```
 
-Open a new Codex session in the parent folder where you keep your games. Use a short path such as `C:\Games` to leave room for Unity's package cache. Then try this prompt.
+Open a new session in the parent folder where you keep your games. Use a short path such as `C:\Games` to leave room for Unity's package cache. Use `$unity-project` in Codex or `/unity-project` in Claude Code. Both read the same project rules through `AGENTS.md` and the generated `CLAUDE.md` import.
+
+**Codex**
 
 ```text
 $unity-project Create a game called beacon. I run a lighthouse with
+one beam and two ships approaching the rocks. Set up the project
+and suggest three ways to make the first 30 seconds interesting.
+```
+
+**Claude Code**
+
+```text
+/unity-project Create a game called beacon. I run a lighthouse with
 one beam and two ships approaching the rocks. Set up the project
 and suggest three ways to make the first 30 seconds interesting.
 ```
@@ -36,19 +50,21 @@ The starter includes two scenes, assembly boundaries and five EditMode tests. Th
 
 Should the player guide the nearest ship or help the one drifting fastest? Write that question on a card, build one small encounter and watch someone play it.
 
-![Beacon's generated Spanish wiki showing the lighthouse milestone and the first gameplay task](docs/journal.png)
+![Beacon's generated English wiki showing the lighthouse milestone and the first gameplay task](docs/journal.png)
 
-*The local wiki with sample project data. The skill is written in English. The bundled wiki and project rules default to Spanish.*
+*The local wiki with sample project data. New wikis default to English. Ask for a Spanish wiki or pass `--language es` to the generator.*
 
 ### Try these prompts in the same project
 
-| Goal | Ask Codex |
+Prefix each prompt with `$unity-project` in Codex or `/unity-project` in Claude Code.
+
+| Goal | Prompt |
 | --- | --- |
-| Explore | `$unity-project Compare a rotating beam with a click-to-aim beam. What would each teach us in one playtest?` |
-| Plan | `$unity-project I choose click-to-aim. Record the decision and split the first encounter into testable cards.` |
-| Build | `$unity-project Implement the first steering card with simple shapes and an instant restart.` |
-| Review | `$unity-project Run the relevant tests and show me the moment when both ships need the light.` |
-| Resume | `$unity-project Check Git and the board. What changed, what is blocked, and what can I play today?` |
+| Explore | `Compare a rotating beam with a click-to-aim beam. What would each teach us in one playtest?` |
+| Plan | `I choose click-to-aim. Record the decision and split the first encounter into testable cards.` |
+| Build | `Implement the first steering card with simple shapes and an instant restart.` |
+| Review | `Run the relevant tests and show me the moment when both ships need the light.` |
+| Resume | `Check Git and the board. What changed, what is blocked, and what can I play today?` |
 
 ## Inside the workspace
 
@@ -68,7 +84,8 @@ The [test runner](assets/check.ps1) checks a committed revision in a separate cl
 From an existing, empty parent folder, run these commands instead of the creation prompt. The generator refuses to overwrite an existing workspace.
 
 ```powershell
-$skill = "$HOME\.codex\skills\unity-project"
+$skill = "$HOME\.agents\skills\unity-project"
+if (!(Test-Path $skill)) { $skill = "$HOME\.claude\skills\unity-project" }
 $env:PYTHONUTF8 = "1"
 python "$skill\scripts\project.py" create beacon --root . --brief "Guide two ships with one light."
 python "$skill\scripts\project.py" status .\beacon
@@ -77,17 +94,17 @@ Write-Host "Open http://127.0.0.1:$port/"
 python .\beacon-wiki\tools\wiki_server.py
 ```
 
-Press Ctrl+C to stop the local server. Direct generation leaves the initial commits, playtest plan and Unity validation to you or a later Codex session.
+Press Ctrl+C to stop the local server. Direct generation leaves the initial commits, playtest plan and Unity validation to you or a later assistant session.
 
 </details>
 
 <details>
 <summary><strong>Already have a Unity game?</strong></summary>
 
-Open its folder in Codex and ask for a read-only assessment first.
+Open its folder in Codex or Claude Code and ask for a read-only assessment first.
 
 ```text
-$unity-project Inspect this project's rules, repository layout and
+Inspect this project's rules, repository layout and
 test tools. Explain which parts of the workflow fit. Change nothing.
 ```
 

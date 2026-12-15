@@ -10,7 +10,13 @@ import markdown
 
 ROOT=Path(__file__).resolve().parents[1]
 CONFIG=json.loads((ROOT/"config.json").read_text("utf8"))
-STATES=dict(doing="En marcha",waiting="Esperan respuesta",review="Para revisar",
+LANG = CONFIG.get("language", "en")
+EN = LANG == "en"
+HOME = "Board and journal" if EN else "Tablero y diario"
+JOURNAL = "Journal" if EN else "Diario"
+PROOF = "View evidence" if EN else "Ver prueba"
+STATES = dict(doing="In progress", waiting="Waiting for input", review="Ready for review",
+              queued="Queued", later="Later", closed="Closed") if EN else dict(doing="En marcha",waiting="Esperan respuesta",review="Para revisar",
             queued="En cola",later="Después",closed="Cerrado")
 STYLE="""body{font:17px/1.6 system-ui;margin:auto;max-width:1060px;padding:3vw;background:#f6f4ec;color:#162f32}
 header,nav{display:flex;flex-wrap:wrap;gap:1em;align-items:center}header{justify-content:space-between}
@@ -39,11 +45,11 @@ def pages():
             for line in c["quotes"]+[n["text"] for n in c["notes"]]:
                 board+="<p>"+escape(line)+"</p>"
             for proof in c["proofs"]:
-                board+='<a href="/'+escape(proof)+'">Ver prueba</a> '
+                board+='<a href="/'+escape(proof)+'">'+PROOF+'</a> '
             board+="</article>"
-    result["index.html"]=result["Docs/ShipBoard.html"]+"<h1>Diario</h1>"+board
+    result["index.html"]=result["Docs/ShipBoard.html"]+f"<h1>{JOURNAL}</h1>"+board
     title=escape(CONFIG["name"])
-    header=f'<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><style>{STYLE}</style><header><b>{title}</b><a href="/">Tablero y diario</a></header><nav>{" ".join(links)}</nav>'
+    header=f'<!doctype html><html lang="{LANG}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><style>{STYLE}</style><header><b>{title}</b><a href="/">{HOME}</a></header><nav>{" ".join(links)}</nav>'
     return {k:(header+"<main>"+v+"</main></html>").encode() for k,v in result.items()}
 
 

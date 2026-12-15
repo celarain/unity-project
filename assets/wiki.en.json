@@ -1,0 +1,17 @@
+{
+  "AGENTS.md": "# __NAME__ · Team guide\n\nKeep the wiki in English and reply in the user's language. Follow the unity-project skill in Codex or Claude Code. Docs/ refers to ../__SLUG__-wiki/docs/. Read Vision.md, ShipBoard.md, Rules/CEO.md and the relevant domain rules. Work on an active card. The coordinator assigns work and reviews evidence.\n\n- motor · Core, Game, tools, builds, packages, settings and assemblies\n- sim · Sim, Bot and balance\n- red · Net and Net.Transports\n- gameplay · Camera, Interaction, Flow and UI logic\n- arte · Rendering and UI presentation\n- historia · Text, naming and localization\n- audio · Audio\n- qa · Testing and evidence\n- diario · Cards and documentation\n\nKeep simulation deterministic. Commit by path. Reserve the editor slot and run batch Unity only in ../_worktrees/__SLUG__-N. Save evidence in ../__SLUG__-data/Captures/NNNN/.",
+  "Vision.md": "# Vision\n\nCard 0001 contains the original brief. Record the player experience here once agreed.",
+  "ShipBoard.md": "# Project board\n\n## Current milestone\n\nH0 · Verify the workspace and choose a player decision to prototype.",
+  "Roadmap.md": "# Milestones\n\n## H0 · Setup and ideas\n\nCheck the environment and define the first playtest.\n\n## H1 · Greybox prototype\n\nPlay the smallest repeatable loop and decide whether to iterate before polishing.",
+  "Open_Questions.md": "# Open questions\n\nWhat does the player do, and why would they play again?",
+  "Proposals/Ideas.md": "# Ideas\n\nFor each proposal, record its goal, player decision and smallest useful test. Keep proposals separate from approved decisions.",
+  "Decisions.md": "# Decisions\n\nRecord the date, scope and acceptance criteria of each agreement.",
+  "Status.md": "# Status\n\nSetup in progress. See the journal for validation results.",
+  "Rules/CEO.md": "# Team workflow\n\nOn resume, compare the latest handoff, board, journal, processes, agents and Git. Serve the local wiki on port __PORT__. Record each request, owner, scope, acceptance criteria and evidence. Run python tools/card.py from the wiki. Give each task a card. Review the delivery and record the next step. The player decides whether the prototype is fun.",
+  "Rules/Git.md": "# Git and Unity\n\nCommit by path in each repository. Reserve a slot in ../cola_editores___SLUG__.txt and check other queues. Run one heavy job per machine with four cores, below-normal priority, DOTNET_PROCESSOR_COUNT=4 and 6 GiB free. Use an up-to-date isolated clone for batch Unity. Preserve other people's changes.",
+  "Rules/Code.md": "# Code\n\nSeparate simulation, commands and presentation. Compile, test and inspect a screenshot before delivery.",
+  "Rules/Sim.md": "# Simulation\n\nUse pure C#, integers, an explicit seed and fixed steps. Verify that replaying the same commands produces the same state.",
+  "Rules/Net.md": "# Networking\n\nReserved assemblies leave multiplayer optional. If approved, establish authority and test with separate clients.",
+  "Rules/Art.md": "# Art\n\nCheck readability and silhouettes at gameplay scale. Validate the greybox first. Keep unapproved external assets out of the project.",
+  "Rules/Folders.md": "# Folders\n\nAssets/_Project contains Code/Runtime, Code/Tests/EditMode, Scenes and Rendering. Preserve .meta files. Store evidence, builds and logs outside Unity."
+}

@@ -1,11 +1,13 @@
 ---
 name: unity-project
-description: Create, design, coordinate, develop, review, resume, and improve Unity games using three local repositories, a Spanish wiki, milestone boards, journal cards, and isolated Unity tests. Use for new Unity game requests and ongoing projects following this workflow.
+description: Create, design, coordinate, develop, review, resume, and improve Unity games using three local repositories, an English or Spanish wiki, milestone boards, journal cards, and isolated Unity tests. Use for new Unity game requests and ongoing projects following this workflow.
 ---
 
 # Unity Project
 
-Use one workflow across sessions. Keep skill code and documentation in English. Use concise Spanish for the owner and game wiki unless requested otherwise. The Spanish resource under assets is localized game output. Resolve scripts relative to this skill. Respect the target project's own instructions.
+Use one workflow across sessions. Keep skill code and documentation in English. Reply in the user’s language. Default new wikis and journal entries to English even when the conversation is in another language. Preserve original quotes. Use --language es when Spanish project output is requested. Preserve existing project languages. Resolve scripts relative to this skill. Respect the target project's own instructions.
+
+Invoke with `$unity-project` in Codex or `/unity-project` in Claude Code. Use the directory containing this SKILL.md as <skill>. Both hosts share the same generator, cards and rules. New games use AGENTS.md as the source of truth and CLAUDE.md imports it with @AGENTS.md. Keep existing host-specific instructions intact.
 
 ## Select the task
 
@@ -25,7 +27,7 @@ $env:PYTHONUTF8 = '1'
 python "<skill>/scripts/project.py" create park --root "<parent>" --brief "<original request>"
 ```
 
-The generator initializes three local Git repositories, a queue, an available loopback port, Spanish rules and wiki, two starter scenes, assemblies, layout tests and card 0001 in progress. Inspect the paths and namespace. Fill in Vision, ShipBoard, Status, Open_Questions, Decisiones and Proposals from the brief. Keep the name provisional when only a folder was given. Tailor ownership to the project. Exclude other games' content, credentials, history and artwork.
+The generator initializes three local Git repositories, a queue, an available loopback port, localized rules and wiki, two starter scenes, assemblies, layout tests and card 0001 in progress. Inspect the paths and namespace. Fill in Vision, ShipBoard, Status, Open_Questions, Decisions (Decisiones in Spanish) and Proposals from the brief. Keep the name provisional when only a folder was given. Tailor ownership to the project. Exclude other games' content, credentials, history and artwork.
 
 Commit the reviewed local baseline in each repository before cloning for tests. Start the wiki and validate the generated project as below. After verification, move the setup card to review and record the next concrete decision or task. Report the game path, wiki link, evidence and what is playable. Leave design open if the user requested setup only.
 

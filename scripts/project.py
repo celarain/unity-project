@@ -114,15 +114,17 @@ def create(args):
     write(wiki/".gitignore","site/\n__pycache__/\n*.lock\n*.tmp")
     for tool in ("card.py","wiki_server.py"):
         write(wiki/"tools"/tool,(ASSETS/tool).read_text("utf8"))
-    dump(wiki/"config.json",{"name":name,"port":port,"slug":slug})
+    dump(wiki/"config.json",{"name":name,"port":port,"slug":slug,"language":args.language})
     dump(game/".claude/launch.json",{"version":"0.0.1","configurations":[
         {"name":"wiki","runtimeExecutable":"python","runtimeArgs":["../"+slug+"-wiki/tools/wiki_server.py",str(port)],"port":port}]})
-    docs = json.loads((ASSETS/"wiki.es.json").read_text("utf8"))
+    docs = json.loads((ASSETS/f"wiki.{args.language}.json").read_text("utf8"))
     for rel, text in docs.items():
         text = text.replace("__SLUG__",slug).replace("__NAME__",name).replace("__PORT__",str(port))
         write((game if rel=="AGENTS.md" else wiki/"docs")/rel,text)
+    write(game/"CLAUDE.md", "@AGENTS.md")
+    title = "Set up and verify the project" if args.language == "en" else "Preparar y verificar el proyecto"
     subprocess.run([sys.executable,"tools/card.py","new","--lane","motor","--state","doing",
-                    "--title","Preparar y verificar el proyecto","--quote",args.brief],cwd=wiki,check=True)
+                    "--title",title,"--quote",args.brief],cwd=wiki,check=True)
     unity(game,slug,name)
     write(game/"Tools/batch/check.ps1",(ASSETS/"check.ps1").read_text("utf8").replace("__SLUG__",slug))
     subprocess.run([sys.executable,"tools/wiki_server.py","--build"],cwd=wiki,check=True)
@@ -158,6 +160,7 @@ if __name__ == "__main__":
     new = commands.add_parser("create")
     new.add_argument("slug")
     new.add_argument("--root",type=Path,required=True)
+    new.add_argument("--language", choices=("en","es"), default="en", help="Wiki language (default: en)")
     new.add_argument("--brief",required=True)
     commands.add_parser("status").add_argument("game",type=Path)
     args = parser.parse_args()

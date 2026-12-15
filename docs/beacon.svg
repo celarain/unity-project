@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360">
-<title>Unity Project — a Codex skill for game development</title>
+<title>Unity Project — a skill for Codex and Claude Code for game development</title>
 <defs>
 <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#131a3c"/><stop offset=".44" stop-color="#413570"/><stop offset=".7" stop-color="#ec787c"/></linearGradient>
 <linearGradient id="ocean" x2="0" y2="1"><stop stop-color="#4577a1"/><stop offset="1" stop-color="#121834"/></linearGradient>
@@ -37,7 +37,7 @@
 <path fill="#101832" d="M653 278h41l-10 9h-24z"/>
 <path fill="#ffdbad" d="M675 241v34h-19zm3 8v26h14z"/>
 <path fill="url(#night)" d="M0 0H1200V360H0z"/>
-<g font-family="Segoe UI,Arial,sans-serif"><text x="64" y="90" fill="#79e3d5" font-size="19" font-weight="700" letter-spacing="4">CODEX SKILL</text>
+<g font-family="Segoe UI,Arial,sans-serif"><text x="64" y="90" fill="#79e3d5" font-size="19" font-weight="700" letter-spacing="4">CODEX + CLAUDE CODE</text>
 <text x="59" y="184" fill="#fff8ef" font-size="86" font-weight="800" letter-spacing="-3">Unity Project</text>
 <text x="64" y="242" font-size="27" fill="#dae3fa">From a game idea to a playable prototype.</text></g>
 </svg>
