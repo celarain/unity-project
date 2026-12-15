@@ -31,6 +31,18 @@ The generator initializes three local Git repositories, a queue, an available lo
 
 Commit the reviewed local baseline in each repository before cloning for tests. Start the wiki and validate the generated project as below. After verification, move the setup card to review and record the next concrete decision or task. Report the game path, wiki link, evidence and what is playable. Leave design open if the user requested setup only.
 
+## Hand off the new game
+
+Finish Create with this step. Run `python "<skill>/scripts/project.py" handoff "<game>"` after updating the journal. Confirm the local wiki serves the expected game and board. Use the returned absolute paths, current milestone, evidence, open card IDs, language and next decision. Keep unrelated chat history out of the handoff.
+
+In Codex Desktop, when the user has asked to open the new project chat, perform the handoff in the same turn.
+
+1. Match the local project by exact normalized game path and host using list_projects. If absent, use a supported project registration action when available. Request only the game, wiki and data folders as roots where authorized. Verify rootPaths. If the host requires manual registration or consent, name the exact missing folders. Never edit private host state or substitute a different project.
+2. Check recent and pinned threads for that project. Reuse an existing handoff chat on retries. If the active chat already belongs to this game, stay there. Otherwise, when explicitly requested, use create_thread with the matched project ID and local environment. Leave the source chat in place. Seed the destination with a brief read-only introduction in the user's language, project paths, wiki link, verified state and next decision. Tell it to wait for the user and skip setup, further handoffs and implementation.
+3. Verify the destination project ID and working directory. Use open_in_codex with the destination thread ID and verified wiki URL, then navigate_to_codex_page with that ID. Verify tool results and link the destination. A queued panel alone does not confirm navigation.
+
+In Claude Code, CLI sessions, or hosts without these actions, give the verified game folder, wiki URL and a short resume prompt using the host's skill syntax. Report any incomplete host actions. Never launch a new chat recursively or treat workspace creation alone as an explicit request to start a thread.
+
 ## Resume
 
 Run `python "<skill>/scripts/project.py" status "<game>"` for a read-only summary. Read AGENTS.md, the latest handoff, current milestone, applicable rules and relevant cards. Resolve Docs/ against the sibling wiki. Check branches, local edits, recent commits, active agents, running editors and builds, queue entries and evidence before resuming work. Preserve existing tools, ports, schemas, decisions and pending user changes. Prefer the existing project's commands when they differ from the starter.

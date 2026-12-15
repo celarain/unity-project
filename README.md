@@ -46,6 +46,12 @@ and suggest three ways to make the first 30 seconds interesting.
 
 The starter includes two scenes, assembly boundaries and five EditMode tests. The lighthouse is your first design brief. Gameplay comes next, after you choose what to try.
 
+## Continue in the new project
+
+In Codex Desktop, add “Open the new project chat with the wiki alongside it” to your creation prompt. The skill checks for an existing project and chat before opening one. Some hosts require you to add the game folder or grant access to the sibling wiki and data folders in the sidebar.
+
+In Claude Code, open the game folder and run `/unity-project Resume this game and show the next decision.` The same board and cards carry over. From either terminal, `python "$skill\scripts\project.py" handoff .\beacon` prints the local paths, wiki URL and active card IDs without starting a session.
+
 ## Meet Beacon
 
 Should the player guide the nearest ship or help the one drifting fastest? Write that question on a card, build one small encounter and watch someone play it.

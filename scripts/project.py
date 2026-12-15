@@ -128,7 +128,32 @@ def create(args):
     unity(game,slug,name)
     write(game/"Tools/batch/check.ps1",(ASSETS/"check.ps1").read_text("utf8").replace("__SLUG__",slug))
     subprocess.run([sys.executable,"tools/wiki_server.py","--build"],cwd=wiki,check=True)
-    print(json.dumps({"game":str(game),"wiki":str(wiki),"data":str(data),"port":port}))
+    handoff(game)
+
+
+def handoff(game):
+    """Emit local context for the host. This command never starts a chat."""
+    game = Path(os.path.abspath(game))
+    wiki = game.with_name(game.name + "-wiki")
+    data = game.with_name(game.name + "-data")
+    for path in (game/"ProjectSettings/ProjectVersion.txt", game/"AGENTS.md",
+                 wiki/"config.json", wiki/"cards.json", wiki/"docs/ShipBoard.md"):
+        if not path.is_file():
+            raise SystemExit(f"Missing workspace file: {path}")
+    if not data.is_dir():
+        raise SystemExit(f"Missing data directory: {data}")
+    config = json.loads((wiki/"config.json").read_text("utf-8-sig"))
+    port = config.get("port")
+    if config.get("slug") != game.name or type(port) is not int or not 1 <= port <= 65535:
+        raise SystemExit("Check the project slug and local wiki port.")
+    cards = json.loads((wiki/"cards.json").read_text("utf-8-sig"))["cards"]
+    print(json.dumps({
+        "game": str(game), "wiki": str(wiki), "data": str(data), "port": port,
+        "wiki_url": f"http://127.0.0.1:{port}/", "language": config.get("language"),
+        "board": str(wiki/"docs/ShipBoard.md"),
+        "cards": [{k: c[k] for k in ("id", "state", "milestone", "lane")}
+                  for c in cards if c["state"] in ("doing", "review", "waiting", "queued")]
+    }))
 
 
 def status(game):
@@ -163,8 +188,11 @@ if __name__ == "__main__":
     new.add_argument("--language", choices=("en","es"), default="en", help="Wiki language (default: en)")
     new.add_argument("--brief",required=True)
     commands.add_parser("status").add_argument("game",type=Path)
+    commands.add_parser("handoff", help="Print local project and wiki context").add_argument("game", type=Path)
     args = parser.parse_args()
     if args.command=="create":
         create(args)
+    elif args.command=="handoff":
+        handoff(args.game)
     else:
         status(args.game)
