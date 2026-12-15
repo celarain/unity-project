@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360">
+<title>Unity Project — a Codex skill for game development</title>
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#131a3c"/><stop offset=".44" stop-color="#413570"/><stop offset=".7" stop-color="#ec787c"/></linearGradient>
+<linearGradient id="ocean" x2="0" y2="1"><stop stop-color="#4577a1"/><stop offset="1" stop-color="#121834"/></linearGradient>
+<linearGradient id="night"><stop stop-color="#10162f"/><stop offset=".37" stop-color="#10162f" stop-opacity=".94"/><stop offset=".76" stop-color="#10162f" stop-opacity="0"/></linearGradient>
+<linearGradient id="beam"><stop stop-color="#ffe4a0" stop-opacity="0"/><stop offset="1" stop-color="#fff3b3" stop-opacity=".9"/></linearGradient>
+<path id="pine" d="M0 0l-10 26h5l-11 19h8l-13 22h18v13h6V67h18L8 45h8L5 26h5z"/>
+<path id="star" d="M0-6L1-1L6 0L1 1L0 6L-1 1L-6 0L-1-1Z"/>
+</defs>
+<path fill="url(#sky)" d="M0 0H1200V360H0z"/>
+<g fill="#e0e9fa" opacity=".8"><circle cx="883" cy="45" r="1"/><circle cx="451" cy="33" r="1"/><circle cx="1171" cy="87" r="1"/><circle cx="1081" cy="77" r="1"/><circle cx="884" cy="13" r="1"/><circle cx="647" cy="22" r="1.9"/><circle cx="1035" cy="79" r="1"/><circle cx="280" cy="2" r="1"/><circle cx="1099" cy="134" r="1"/><circle cx="748" cy="59" r="1"/><circle cx="437" cy="9" r="1"/><circle cx="634" cy="27" r="1"/><circle cx="231" cy="11" r="1"/><circle cx="1184" cy="93" r="1"/><circle cx="1195" cy="32" r="1"/><circle cx="821" cy="68" r="1"/><circle cx="967" cy="17" r="1"/><circle cx="36" cy="23" r="1"/><circle cx="765" cy="65" r="1.9"/><circle cx="625" cy="18" r="1"/><circle cx="1180" cy="59" r="1"/><circle cx="922" cy="45" r="1.9"/><circle cx="800" cy="156" r="1"/><circle cx="1106" cy="79" r="1"/><circle cx="1173" cy="54" r="1.9"/><circle cx="953" cy="147" r="1"/><circle cx="891" cy="95" r="1"/><circle cx="992" cy="90" r="1"/><circle cx="547" cy="2" r="1.9"/><circle cx="841" cy="66" r="1"/><circle cx="852" cy="159" r="1"/><circle cx="986" cy="91" r="1.9"/><circle cx="470" cy="13" r="1"/><circle cx="717" cy="57" r="1.9"/><circle cx="1187" cy="33" r="1.9"/><circle cx="794" cy="87" r="1"/><circle cx="941" cy="22" r="1"/><circle cx="359" cy="29" r="1.9"/><circle cx="1148" cy="123" r="1"/><circle cx="707" cy="88" r="1"/></g>
+<g fill="#fff3cd"><use href="#star" x="685" y="58"/><use href="#star" x="1092" y="94"/><use href="#star" x="1180" y="38"/></g>
+<circle fill="#ffb987" opacity=".16" cx="1051" cy="187" r="95"/>
+<circle fill="#ffd7a0" cx="1051" cy="187" r="78"/>
+<path fill="#fcaaa0" d="M1022 162h118l-30-6h-61zm-36 14h72l-14 4h-85zm103-49h89l-32-6h-30z"/>
+<path fill="#79517e" d="M404 240l182-64 75 29 60-32 19 6 36-32 52 47 28-6 67 48 170-44 36-41 19 11 52-41v149H404z"/>
+<path fill="#403463" d="M420 226l156-48 109 45 68-32 59 28 58-19 71 50 146-24 48-37 14 6 51-38v99H420z"/>
+<path fill="url(#ocean)" d="M0 249H1200V360H0z"/>
+<path stroke="#a9ddfa" opacity=".48" stroke-width="2" d="M828 259h17M908 274h35M1145 340h33M717 301h11M1119 327h39M787 311h28M1132 268h28M1198 341h9M803 261h24M680 301h10M1070 279h12M783 321h19M1173 307h20M971 338h22M860 265h31M665 307h26M787 291h12M1084 299h27M891 263h27M995 271h33M704 262h21M1035 340h23M597 313h18M884 289h18M1103 330h37M919 262h30M734 310h5M865 312h36M782 333h39M854 299h36M586 261h21M915 292h24M989 308h26M652 324h33M1182 295h7M848 341h39M825 286h40M1072 290h15M615 337h27M1151 321h35M662 298h6M756 279h19M1031 319h13M840 325h26M881 326h33M739 276h28M716 290h13M963 268h26M803 269h23M815 291h38"/>
+<path fill="#eaa09d" d="M991 249h121l-33 5h-68zm10 13h78l-22 4h-33zm37 11h49l-25 3h-36zm-4 12h33l-16 3h-21z"/>
+<path fill="#26234b" d="M740 308l76-40 13-38 28-6 24-31 63-4 50 24 11 36 42 57z"/>
+<path fill="#543865" d="M960 203l34 10 11 36 42 57-37-15-34-51z"/>
+<path fill="#191d3d" d="M751 315l68-50 37-3 32-46 60-15-27 56-51 54z"/>
+<path fill="#11203e" d="M704 334l75-32 42 5 58-27 90 5 34 15 31-4 42 18 42-7 82-39v92H704z"/>
+<g fill="#141932"><use href="#pine" transform="translate(849 166) scale(.8)"/><use href="#pine" transform="translate(871 148) scale(.95)"/><use href="#pine" transform="translate(991 176) scale(.55)"/><use href="#pine" transform="translate(1165 185) scale(1.6)"/><use href="#pine" transform="translate(1127 226) scale(1.2)"/><use href="#pine" transform="translate(1200 167) scale(2)"/></g>
+<path fill="url(#beam)" d="M910 87L475 4v188L910 103z"/>
+<path fill="#f3dcc3" d="M903 111h30l10 91h-50z"/>
+<path fill="#dd5352" d="M901 132h34l3 25h-40z"/>
+<path fill="#533153" opacity=".6" d="M920 111h13l10 91h-21z"/>
+<path fill="#261d38" d="M896 104h44v8h-44zm4-20 18-13 18 13v20h-36z"/>
+<path fill="#fff4b1" d="M904 86h12v17h-12zm15 0h10v17h-10z"/>
+<path stroke="#231d3b" stroke-width="3" d="M918 61v14m-25 24h50"/>
+<path fill="#ff975f" d="M930 180h37v26h-37z"/>
+<path fill="#34223e" d="M925 181l12-14h26l13 14zm22 25v-16h9v16z"/>
+<path fill="#fff2b0" d="M906 175h6v10h-6zm54 13h5v7h-5z"/>
+<path fill="#101832" d="M653 278h41l-10 9h-24z"/>
+<path fill="#ffdbad" d="M675 241v34h-19zm3 8v26h14z"/>
+<path fill="url(#night)" d="M0 0H1200V360H0z"/>
+<g font-family="Segoe UI,Arial,sans-serif"><text x="64" y="90" fill="#79e3d5" font-size="19" font-weight="700" letter-spacing="4">CODEX SKILL</text>
+<text x="59" y="184" fill="#fff8ef" font-size="86" font-weight="800" letter-spacing="-3">Unity Project</text>
+<text x="64" y="242" font-size="27" fill="#dae3fa">From a game idea to a playable prototype.</text></g>
+</svg>
