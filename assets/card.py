@@ -120,7 +120,10 @@ if __name__=="__main__":
     t.add_argument("note")
     sub.add_parser("seen").add_argument("id",type=int)
     sub.add_parser("list")
+    m.add_argument("--clean", action="store_true", help="Finish a review and remove verified temporary captures")
     args=p.parse_args()
+    if getattr(args, "clean", False) and args.state not in ("review", "closed"):
+        p.error("--clean requires review or closed")
     if args.cmd=="list":
         for c in json.loads(FILE.read_text("utf8"))["cards"]:
             print(c["id"],c["state"],c["lane"],c["title"])
@@ -133,3 +136,6 @@ if __name__=="__main__":
             lock.unlink()
         from wiki_server import build
         build()
+        if args.cmd == "move" and (args.state == "closed" or args.clean):
+            from clean_captures import clean
+            clean([args.id], apply=True)

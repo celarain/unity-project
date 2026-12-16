@@ -86,6 +86,12 @@ Each game gets three independent **local Git repositories**. Creating a workspac
 
 The [test runner](assets/check.ps1) checks a committed revision in a separate clone. It uses a four-core limit and below-normal priority. The [journal](assets/card.py) copies selected evidence to the wiki. A build or card must still work when temporary captures are gone. See the [release checks](references/delivery.md).
 
+### Numbered Windows builds
+
+Run `Tools/batch/build_windows.ps1 -Card 42 -Slot 2` in a reserved editor turn. Each release keeps a complete playable archive in `Builds/0042/` and refreshes the stable executable in `Builds/latest/`. Open that same path after every update. The wiki serves the verified ZIP from the numbered folder. Use `-NoLatest` for test builds. If the game was running, close it and run `Tools/batch/build_windows.ps1 -LatestOnly 42`.
+
+When the task is finished and its evidence is available in the journal, run `python tools/clean_captures.py --apply 42` in the wiki to remove only that task’s temporary folder. Omit `--apply` for a preview.
+
 <details>
 <summary><strong>Run the generator directly from PowerShell</strong></summary>
 

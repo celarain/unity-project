@@ -111,13 +111,14 @@ def create(args):
         (data/folder).mkdir(parents=True)
     write(data/".gitignore","Captures/\nBuilds/\nLogs/")
     storage = (
-        "Builds/ conserva el juego completo, sus ZIP y manifiestos. Logs/ guarda registros. "
+        "Builds/NNNN/ conserva el juego y el ZIP por tarjeta. Abre Builds/latest/"+name+".exe para jugar. Logs/ guarda registros. "
         "Captures/NNNN/ es temporal. Copia las pruebas útiles a la wiki con tools/card.py."
         if args.language == "es" else
-        "Builds/ keeps complete players, ZIPs and manifests. Logs/ holds logs. "
+        "Builds/NNNN/ keeps each numbered player and ZIP. Play Builds/latest/"+name+".exe. Logs/ holds logs. "
         "Captures/NNNN/ is temporary. Copy selected evidence to the wiki with tools/card.py."
     )
     write(data/"README.md", "# "+name+"\n\n"+storage)
+    write(wiki/".gitattributes","img/** -text")
     write(wiki/".gitignore","site/\n__pycache__/\n*.lock\n*.tmp")
     for tool in ("card.py","wiki_server.py","wiki.css","wiki.js","test_reviews.py","landscape.svg"):
         write(wiki/"tools"/tool,(ASSETS/tool).read_text("utf8"))
@@ -134,6 +135,10 @@ def create(args):
                     "--title",title,"--quote",args.brief],cwd=wiki,check=True)
     unity(game,slug,name)
     write(game/"Tools/batch/check.ps1",(ASSETS/"check.ps1").read_text("utf8").replace("__SLUG__",slug))
+    for tool in ("build_windows.ps1", "publish_windows.py", "test_publish.py"):
+        text = (ASSETS/tool).read_text("utf8").replace("__SLUG__", slug).replace("__NAME__", name)
+        write(game/"Tools/batch"/tool, text)
+    write(wiki/"tools/clean_captures.py", (ASSETS/"clean_captures.py").read_text("utf8"))
     subprocess.run([sys.executable,"tools/wiki_server.py","--build"],cwd=wiki,check=True)
     handoff(game)
 
@@ -155,6 +160,22 @@ def windows_release(wiki, data, config):
     archive = folder / (stem+"-Windows.zip")
     def available(path):
         return str(path) if path.is_file() and path.resolve() == path else None
+    if "number" in info:
+        number = info["number"]
+        if not isinstance(number, str) or not re.fullmatch(r"[0-9]{4}", number) or number == "0000":
+            return None
+        folder = data / "Builds" / number
+        latest = folder.parent / "latest"
+        result = dict(number=number, revision=revision, archive=available(folder/(stem+"-Windows.zip")),
+                      numbered=available(folder/(name+".exe")), player=None)
+        try:
+            origin = (latest/"FROM.txt").read_text("utf8").strip()
+            marker = json.loads((latest/"BUILD.json").read_text("utf8"))
+            if origin == str(folder) and all(marker[k] == info[k] for k in ("revision","number","sha256")):
+                result["player"] = available(latest/(name+".exe"))
+        except (OSError, KeyError, TypeError, ValueError):
+            pass
+        return result
     return {"revision": revision, "player": available(exe), "archive": available(archive)}
 
 

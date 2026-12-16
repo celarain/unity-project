@@ -198,8 +198,11 @@ def release():
             return None
     if len(slug)>48:
         return None
-    folder = name + "-" + revision
-    package = ROOT.parent/(slug+"-data")/"Builds"/folder/(folder+"-Windows.zip")
+    stem = name + "-" + revision
+    folder = data.get("number", stem)
+    if "number" in data and (not isinstance(folder, str) or not re.fullmatch(r"[0-9]{4}", folder) or folder == "0000"):
+        return None
+    package = ROOT.parent/(slug+"-data")/"Builds"/folder/(stem+"-Windows.zip")
     if not package.is_file() or package.resolve() != package:
         return None
     data["sha256"] = data["sha256"].lower()
@@ -228,7 +231,7 @@ def quick_links(pages, journal=False):
     current = release()
     if current:
         package, data = current
-        items.append(link("builds/"+package.name,tr("↓ Windows ZIP","↓ ZIP de Windows")))
+        items.append(link("builds/"+package.name,tr("↓ Windows ZIP","↓ ZIP de Windows")+(" · "+data["number"] if "number" in data else "")))
     if journal:
         items.append('<button type="button" class="quick-toggle" aria-pressed="false">'+tr("Quick view","Vista rápida")+'</button>')
     return '<div class="quick-links">' + "".join(items) + '</div>' if items else ""

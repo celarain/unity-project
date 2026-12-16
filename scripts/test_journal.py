@@ -91,6 +91,8 @@ def evidence(wiki, data):
     text.write_bytes(b"Proof from the temporary project")
     image.write_bytes(PNG)
     clip.write_bytes(MP4)
+    run(wiki, sys.executable, "-B", "tools/clean_captures.py", "--apply", "1", ok=False)
+    assert image.is_file()
     run(wiki, *CARD, "move", "1", "review", ok=False)
     run(wiki, *CARD, "attach", "1", "--proof", text)
     run(wiki, *CARD, "move", "1", "review", "--proof", image)
@@ -179,6 +181,66 @@ def downloads(wiki, data, config, clip):
     metadata.unlink()
 
 
+def deliveries(game, wiki, data, config, clip):
+    run(game, sys.executable, "-B", "Tools/batch/test_publish.py")
+    build = game/"Tools/batch/build_windows.ps1"
+    assert "__NAME__" not in build.read_text("utf8") and "__SLUG__" not in build.read_text("utf8")
+    if sys.platform == "win32":
+        run(game, "powershell.exe", "-NoProfile", "-Command",
+            "$err=$null;[System.Management.Automation.Language.Parser]::ParseFile("
+            "(Get-Item Tools/batch/build_windows.ps1).FullName,[ref]$null,[ref]$err)|Out-Null;"
+            "if($err){throw $err[0]}")
+    publisher = [sys.executable, "-B", "Tools/batch/publish_windows.py"]
+    revision = "1234abcd"
+    name = config["name"]
+    src = data.parent/("fixture-"+config["language"])
+    for path in (src/(name+".exe"), src/(name+"_Data/globalgamemanagers"), src/"UnityPlayer.dll"):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"fixture")
+    run(game, *publisher, "--card", "35", "--player", src, "--revision", revision)
+    run(game, *publisher, "--verify", "0035")
+    if sys.platform == "win32":
+        run(game, "powershell.exe", "-NoProfile", "-File", build, "-LatestOnly", "35")
+    win = json.loads(run(game.parent, sys.executable, GEN, "handoff", game))["windows"]
+    assert win["number"] == "0035" and win["revision"] == revision
+    assert Path(win["player"]) == data/"Builds/latest"/(name+".exe")
+    assert Path(win["numbered"]) == data/"Builds/0035"/(name+".exe")
+    archive = Path(win["archive"])
+    assert archive.parent == data/"Builds/0035"
+    metadata = wiki/"windows.json"
+    saved = metadata.read_bytes()
+    with serve(wiki) as get:
+        assert get("/builds/"+archive.name) == archive.read_bytes()
+        assert b"0035" in get("/journal/index.html")
+        for bad in ("../0035", "latest", "0000", 35):
+            metadata.write_text(json.dumps({**json.loads(saved), "number":bad}), "utf8")
+            get("/builds/"+archive.name, 404)
+    metadata.write_bytes(saved)
+    cleanup = [sys.executable, "-B", "tools/clean_captures.py"]
+    proof = data/"Captures/0001"
+    proof.mkdir(parents=True)
+    (proof/"spare.txt").write_text("temporary", "utf8")
+    run(wiki, *cleanup, "1")
+    assert proof.is_dir()
+    video = wiki/"img"/clip
+    original = video.read_bytes()
+    video.write_bytes(b"damaged")
+    run(wiki, *cleanup, "--apply", "1", ok=False)
+    assert proof.is_dir()
+    video.write_bytes(original)
+    (proof/"build.exe").write_bytes(b"never remove")
+    run(wiki, *cleanup, "--apply", "1", ok=False)
+    assert (proof/"build.exe").is_file()
+    (proof/"build.exe").unlink()
+    run(wiki, *cleanup, "--apply", "1")
+    assert not proof.exists() and video.read_bytes() == original
+    (data/"Captures").rmdir()
+    with serve(wiki) as get:
+        assert get("/builds/"+archive.name) == archive.read_bytes()
+        assert get("/img/"+clip) == original
+    print(config["language"], "OK - numbered delivery, latest, download, cleanup, retained evidence")
+
+
 def clean(repo):
     run(repo, "git", "diff", "--exit-code")
     assert not run(repo, "git", "ls-files", "--others", "--exclude-standard")
@@ -200,6 +262,7 @@ def check(root, lang):
         clean(repo)
     clip = evidence(wiki, data)
     downloads(wiki, data, config, clip)
+    deliveries(game, wiki, data, config, clip)
     run(wiki, *CARD, "new", "--title", "Next task", "--lane", "qa")
     resume(game, data, lang, {1, 2})
     journal = wiki / "cards.json"
@@ -229,7 +292,17 @@ def check(root, lang):
         archive = get(ARCHIVE)
         assert b'id="s-reviewed"' in archive and b'id="n0001"' in archive
         assert get("/" + entry["captures"][0]) == PNG
+    staged = data/"Captures/0002"
+    staged.mkdir(parents=True)
+    (staged/"report.txt").write_text("finish", "utf8")
+    run(wiki, *CARD, "move", "2", "review", "--proof", staged/"report.txt", "--clean")
+    assert not staged.exists()
+    old = data/"Captures/0001"
+    old.mkdir(parents=True)
+    (old/"last.log").write_text("temporary", "utf8")
     run(wiki, *CARD, "move", "1", "closed")
+    assert not old.exists()
+    (data/"Captures").rmdir()
     closed = json.loads(journal.read_bytes())["cards"][0]
     assert closed["seen"] and closed["state"] == "closed" and closed["proofs"] == entry["proofs"]
     assert not (data / "Captures").exists()
