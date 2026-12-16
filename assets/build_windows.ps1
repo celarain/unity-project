@@ -15,6 +15,10 @@ if ($PSCmdlet.ParameterSetName -eq 'Promote') {
 }
 $game=(Resolve-Path "$PSScriptRoot\..\..").Path
 $root=Split-Path $game -Parent
+if (!$PSBoundParameters.ContainsKey('Slot')) {
+    $Slot=[int](& python -B "$PSScriptRoot\storage.py" slot)
+    if ($LASTEXITCODE) { throw 'Check available editor slots.' }
+}
 $clone=Join-Path $root "_worktrees\__SLUG__-$Slot"
 $data=Join-Path $root '__SLUG__-data'
 $number='{0:D4}' -f $Card
@@ -49,5 +53,9 @@ if ($code -eq 0) {
         }
     }
     Remove-Item -LiteralPath $resolved -Recurse -Force
+}
+if ($code -eq 0 -and !$NoLatest) {
+    & python -B "$PSScriptRoot\storage.py" after-build
+    if ($LASTEXITCODE) { throw 'Build published. Check storage maintenance.' }
 }
 exit $code

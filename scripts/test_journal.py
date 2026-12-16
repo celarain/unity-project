@@ -250,7 +250,37 @@ def check(root, lang):
     slug = "test-journal-" + lang
     game, wiki, data = [root / (slug + suffix) for suffix in ("", "-wiki", "-data")]
     create = (sys.executable, GEN, "create", slug, "--language", lang, "--root", root, "--brief", "Review")
+    concept = root/(slug+".png")
+    concept.write_bytes(b"invalid")
+    run(root, *create, "--concept", concept, ok=False)
+    assert not any(repo.exists() for repo in (game,wiki,data))
+    concept.write_bytes(PNG)
+    if lang == "es":
+        create += ("--concept", str(concept), "--tagline", "A test world")
     run(root, *create)
+    if lang == "en":
+        assert not (wiki/"identity.json").exists()
+        run(wiki, sys.executable, "-B", "tools/identity.py", "--concept", concept,
+            "--tagline", "A test world", "--style", "editorial")
+    concept.unlink()
+    theme = json.loads((wiki/"identity.json").read_bytes())
+    art = wiki/theme["image"]
+    assert art.read_bytes() == PNG
+    assert json.loads(run(root, sys.executable, GEN, "handoff", game))["identity"] == "ready"
+    art.write_bytes(b"invalid")
+    assert json.loads(run(root, sys.executable, GEN, "handoff", game))["identity"] == "invalid"
+    with serve(wiki) as get:
+        assert b"journal/" in get("/")
+    art.write_bytes(PNG)
+    run(game, sys.executable, "-B", "Tools/batch/test_storage.py")
+    run(game.parent, sys.executable, GEN, "storage", game, "--report")
+    with serve(wiki) as get:
+        assert b"A test world" in get("/") and theme["image"].encode() in get("/wiki.css")
+        assert b"storage.html" not in get("/journal/index.html") and b"storage.html" not in get("/")
+        assert not (wiki/"site/storage.html").exists()
+        get("/storage.html", 404)
+        assert get("/"+theme["image"]) == PNG
+        assert get("/"+theme["image"]+"?thumb=1")
     config = json.loads((wiki / "config.json").read_bytes())
     assert config["slug"] == slug and config["language"] == lang
     for repo in (game, wiki, data):
@@ -264,6 +294,8 @@ def check(root, lang):
     downloads(wiki, data, config, clip)
     deliveries(game, wiki, data, config, clip)
     run(wiki, *CARD, "new", "--title", "Next task", "--lane", "qa")
+    run(wiki, *CARD, "retitle", "2", "--title", "Next check")
+    run(wiki, *CARD, "retitle", "1", "--title", "Wrong title", ok=False)
     resume(game, data, lang, {1, 2})
     journal = wiki / "cards.json"
     before = journal.read_bytes()
@@ -295,6 +327,10 @@ def check(root, lang):
     staged = data/"Captures/0002"
     staged.mkdir(parents=True)
     (staged/"report.txt").write_text("finish", "utf8")
+    (staged/"duplicate.png").write_bytes(PNG)
+    run(wiki, *CARD, "attach", "2", "--capture", staged/"duplicate.png")
+    second = json.loads(journal.read_bytes())["cards"][1]
+    assert second["title"] == "Next check" and second["captures"] == entry["captures"]
     run(wiki, *CARD, "move", "2", "review", "--proof", staged/"report.txt", "--clean")
     assert not staged.exists()
     old = data/"Captures/0001"

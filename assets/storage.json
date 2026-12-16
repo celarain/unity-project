@@ -1,0 +1,7 @@
+{
+  "cache_hours": 72,
+  "review_days": 7,
+  "keep_builds": 3,
+  "log_days": 30,
+  "pins": []
+}

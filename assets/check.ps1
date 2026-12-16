@@ -3,6 +3,12 @@ param([ValidateRange(2,5)][int]$Slot=2, [int]$Card=1, [string]$Unity)
 $ErrorActionPreference='Stop'
 $game=(Resolve-Path "$PSScriptRoot\..\..").Path
 $root=Split-Path $game -Parent
+if (!$PSBoundParameters.ContainsKey('Slot')) {
+    $Slot=[int](& python -B "$PSScriptRoot\storage.py" slot)
+    if ($LASTEXITCODE) { throw 'Check available editor slots.' }
+}
+& python -B "$PSScriptRoot\storage.py" preflight --slot $Slot
+if ($LASTEXITCODE) { throw 'Check disk space and clone reservation.' }
 $clone=Join-Path $root "_worktrees\__SLUG__-$Slot"
 if ($clone.Length -gt 85) { throw "Use a shorter workspace path for Unity package imports." }
 $proof=Join-Path $root ("__SLUG__-data\Captures\{0:D4}" -f $Card)

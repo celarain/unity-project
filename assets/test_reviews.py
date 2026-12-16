@@ -149,7 +149,7 @@ def run():
         source.write_text(json.dumps(data),encoding="utf8")
         with (sandbox/"tools/wiki.js").open("a",encoding="utf8") as js:
             js.write(TEST_JS)
-        with patch.object(card,"FILE",source), patch.object(wiki,"ROOT",sandbox), patch.object(wiki,"TOOLS",sandbox/"tools"):
+        with patch.object(card,"FILE",source), patch.object(wiki,"ROOT",sandbox), patch.object(wiki,"TOOLS",sandbox/"tools"), patch.object(wiki,"IDENTITY",sandbox/"identity.json"):
             with patch.object(card,"ROOT",sandbox):
                 snapshots = submissions(source)
             before = wiki.pages()

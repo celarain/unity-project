@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import runpy
 import socket
 import subprocess
 import sys
@@ -99,6 +100,12 @@ def create(args):
             raise SystemExit("Already exists. Inspect before resuming: "+str(p))
     if not shutil.which("git") or not importlib.util.find_spec("markdown"):
         raise SystemExit("Requires Git and Python Markdown.")
+    if args.concept and not args.concept.is_file():
+        raise SystemExit("Missing concept image")
+    if args.tagline and not args.concept:
+        raise SystemExit("--tagline requires --concept")
+    if args.concept:
+        runpy.run_path(str(ASSETS/"identity.py"))["validate"](args.concept, args.tagline or slug, 72)
     port = choose_port(root)
     name = "".join(t.capitalize() for t in slug.split("-"))
     if name.lower() in ("system","unityengine","unityeditor","nunit","microsoft"):
@@ -120,7 +127,7 @@ def create(args):
     write(data/"README.md", "# "+name+"\n\n"+storage)
     write(wiki/".gitattributes","img/** -text")
     write(wiki/".gitignore","site/\n__pycache__/\n*.lock\n*.tmp")
-    for tool in ("card.py","wiki_server.py","wiki.css","wiki.js","test_reviews.py","landscape.svg"):
+    for tool in ("card.py","wiki_server.py","wiki.css","wiki.js","test_reviews.py","landscape.svg","identity.py","clean_captures.py"):
         write(wiki/"tools"/tool,(ASSETS/tool).read_text("utf8"))
     dump(wiki/"config.json",{"name":name,"port":port,"slug":slug,"language":args.language})
     dump(game/".claude/launch.json",{"version":"0.0.1","configurations":[
@@ -130,6 +137,9 @@ def create(args):
         text = text.replace("__SLUG__",slug).replace("__NAME__",name).replace("__PORT__",str(port))
         write((game if rel=="AGENTS.md" else wiki/"docs")/rel,text)
     write(game/"CLAUDE.md", "@AGENTS.md")
+    if args.concept:
+        subprocess.run([sys.executable, "-B", "tools/identity.py", "--concept", str(args.concept.resolve()),
+                        "--tagline", args.tagline or name], cwd=wiki, check=True)
     title = "Set up and verify the project" if args.language == "en" else "Preparar y verificar el proyecto"
     subprocess.run([sys.executable,"tools/card.py","new","--lane","motor","--state","doing",
                     "--title",title,"--quote",args.brief],cwd=wiki,check=True)
@@ -138,7 +148,8 @@ def create(args):
     for tool in ("build_windows.ps1", "publish_windows.py", "test_publish.py"):
         text = (ASSETS/tool).read_text("utf8").replace("__SLUG__", slug).replace("__NAME__", name)
         write(game/"Tools/batch"/tool, text)
-    write(wiki/"tools/clean_captures.py", (ASSETS/"clean_captures.py").read_text("utf8"))
+    for tool in ("storage.py", "storage.json", "test_storage.py"):
+        write(game/"Tools/batch"/tool, (ASSETS/tool).read_text("utf8"))
     subprocess.run([sys.executable,"tools/wiki_server.py","--build"],cwd=wiki,check=True)
     handoff(game)
 
@@ -184,6 +195,19 @@ def active_card(card):
         card["state"] == "review" and not card.get("seen"))
 
 
+def identity_state(wiki):
+    if not (wiki/"identity.json").is_file():
+        return "pending"
+    try:
+        theme = json.loads((wiki/"identity.json").read_text("utf8"))
+        if not theme or not theme["tagline"].strip():
+            return "invalid"
+        runpy.run_path(str(ASSETS/"identity.py"))["render"](wiki.resolve(), theme)
+        return "ready"
+    except (KeyError, OSError, TypeError, AttributeError, ValueError):
+        return "invalid"
+
+
 def handoff(game):
     """Emit local context for the host. This command never starts a chat."""
     game = Path(os.path.abspath(game))
@@ -204,6 +228,8 @@ def handoff(game):
         "game": str(game), "wiki": str(wiki), "data": str(data), "port": port,
         "builds": str(data / "Builds"), "captures": str(data / "Captures"),
         "windows": windows_release(wiki, data, config),
+        "identity": identity_state(wiki),
+        "free_bytes": shutil.disk_usage(game).free,
         "wiki_url": f"http://127.0.0.1:{port}/", "language": config.get("language"),
         "board": str(wiki/"docs/ShipBoard.md"),
         "cards": [{k: c[k] for k in ("id", "state", "milestone", "lane")}
@@ -223,6 +249,8 @@ def status(game):
             print(repo, git(repo,"status","--short","--branch")[:1600])
         else:
             print("Check repository:", repo)
+    print("Disk free (GB)", round(shutil.disk_usage(game).free / 1e9, 2))
+    print("Wiki identity", identity_state(wiki))
     print("Builds", data / "Builds")
     print("Captures (temporary)", data / "Captures")
     if (wiki / "config.json").is_file():
@@ -251,11 +279,23 @@ if __name__ == "__main__":
     new.add_argument("--root",type=Path,required=True)
     new.add_argument("--language", choices=("en","es"), default="en", help="Wiki language (default: en)")
     new.add_argument("--brief",required=True)
+    new.add_argument("--concept", type=Path, help="Local concept image for the wiki")
+    new.add_argument("--tagline", help="Short game premise for the wiki")
+    for mode in ("storage", "clean"):
+        disk = commands.add_parser(mode, help="Inspect or maintain local disk usage")
+        disk.add_argument("game", type=Path)
+        disk.add_argument("options", nargs=argparse.REMAINDER)
     commands.add_parser("status").add_argument("game",type=Path)
     commands.add_parser("handoff", help="Print local project and wiki context").add_argument("game", type=Path)
     args = parser.parse_args()
     if args.command=="create":
         create(args)
+    elif args.command in ("storage", "clean"):
+        if any(opt.startswith("--g") for opt in args.options):
+            parser.error("Use the explicit game path")
+        cmd = "audit" if args.command=="storage" else "clean"
+        subprocess.run([sys.executable, "-B", str(ASSETS/"storage.py"), cmd,
+                        "--game", str(args.game.resolve()), *args.options], check=True)
     elif args.command=="handoff":
         handoff(args.game)
     else:

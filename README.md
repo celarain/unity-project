@@ -86,6 +86,14 @@ Each game gets three independent **local Git repositories**. Creating a workspac
 
 The [test runner](assets/check.ps1) checks a committed revision in a separate clone. It uses a four-core limit and below-normal priority. The [journal](assets/card.py) copies selected evidence to the wiki. A build or card must still work when temporary captures are gone. See the [release checks](references/delivery.md).
 
+### A wiki for each game
+
+As soon as the idea and concept art are available, give the wiki its own cover, colors, typography and short premise. Add `--concept "art.png" --tagline "Grow a floating garden"` to `create`, or run `python tools/identity.py --concept "art.png" --tagline "Grow a floating garden" --style rounded --focus 68` in a generated wiki. Use local project artwork. Pillow enables automatic color sampling and lightweight previews. Check the result in both themes and on a phone.
+
+### Local disk management
+
+Run `python scripts/project.py storage "<game>"` from this skill for a read-only inventory. The optional `--shared` scope stays outside the wiki. Review [clone reuse, storage thresholds, retention and restore](references/storage.md) before maintenance.
+
 ### Numbered Windows builds
 
 Run `Tools/batch/build_windows.ps1 -Card 42 -Slot 2` in a reserved editor turn. Each release keeps a complete playable archive in `Builds/0042/` and refreshes the stable executable in `Builds/latest/`. Open that same path after every update. The wiki serves the verified ZIP from the numbered folder. Use `-NoLatest` for test builds. If the game was running, close it and run `Tools/batch/build_windows.ps1 -LatestOnly 42`.

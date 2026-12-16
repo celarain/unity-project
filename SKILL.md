@@ -9,9 +9,19 @@ Use one workflow across sessions. Keep skill code and documentation in English. 
 
 Invoke with `$unity-project` in Codex or `/unity-project` in Claude Code. Use the directory containing this SKILL.md as <skill>. Both hosts share the same generator, cards and rules. New games use AGENTS.md as the source of truth and CLAUDE.md imports it with @AGENTS.md. Keep existing host-specific instructions intact.
 
+## Match the wiki to the game
+
+As soon as both the game idea and its concept art are available, customize the wiki in that same pass. Apply this during creation, design and resume, including when a concept arrives later. Use the project's own approved art. Preserve existing bespoke navigation, branding and the project's language. Keep generic art provisional while an input is missing. Record the missing input in the handoff and revisit it as soon as it arrives.
+
+- With a new project, add `--concept "<local image>" --tagline "<short game premise>"` to `create`. For an existing generated wiki, run `python tools/identity.py --concept "<local image>" --tagline "<short game premise>" --style technical --focus 72` from its root. Choose technical, rounded or editorial, then adjust the focal point and palette with `--sky "#122439" --accent "#ffbe66"` as appropriate. For an older wiki adapt its own theme in place.
+- Use the concept to choose composition, type, color, motifs and language across the cover, navigation, cards and controls. Link the visual direction from Vision. Keep concept art distinct from playable screenshots. Check the home page and the journal on desktop and mobile, in light and dark themes. Verify legibility, keyboard focus, cover framing, local image links, search, reviews and downloads. Attach the best screenshot first. Commit the wiki-owned image and `identity.json` with these changes.
+- Keep shared machine audits, other games' names, paths, data, screenshots and history out of the game's website, journal, search index and handoff. Inspect shared storage separately with the local CLI.
+
 ## Storage and delivery
 
-- Keep playable builds and ZIPs in `../<slug>-data/Builds/` from the start. Number each delivery after its card. Build with Tools/batch/build_windows.ps1 -Card 42 -Slot 2, archive Builds/0042/ and refresh Builds/latest/ on every delivery. Give players the stable Builds/latest/<Name>.exe path. Verify latest/FROM.txt, the numbered copy and the wiki manifest. Use -NoLatest for tests and development and -LatestOnly 42 to retry a blocked promotion. Keep the executable with its complete runtime, the archive, checksums and release metadata. Keep build logs in `Logs/`.
+- Reuse the project's clean synchronized Unity clone. Code-only tasks do not need a Unity Library. Respect the owner, locks and editor queue. Check [disk usage and safe maintenance](references/storage.md) before adding a clone or retiring files. Inspect first with `python Tools/batch/storage.py audit`. Shared scans require explicit scope. Keep their output private and outside project repositories.
+- Preserve `latest` and the current numbered build, the three most recent numbered deliveries and any pinned builds in full. Retain the checked ZIP and metadata for every older delivery. Preview cleanup before applying it and document any blocked verification.
+- Keep playable builds and ZIPs in `../<slug>-data/Builds/` from the start. Number each delivery after its card. Build with Tools/batch/build_windows.ps1 -Card 42, archive Builds/0042/ and refresh Builds/latest/ on every delivery. Give players the stable Builds/latest/<Name>.exe path. Verify latest/FROM.txt, the numbered copy and the wiki manifest. Use -NoLatest for tests and development and -LatestOnly 42 to retry a blocked promotion. Keep the executable with its complete runtime, the archive, checksums and release metadata. Keep build logs in `Logs/`.
 - Everything in `../<slug>-data/Captures/NNNN/` is disposable staging. Collect raw images, recordings and test results there. Copy selected evidence into the wiki using `tools/card.py` before handoff. The wiki owns its copies in `img/`. Link the diary and docs to those copies. No build, download, saved fixture, handoff or gallery may require Captures to exist. After a task finishes and the selected journal copies are verified, run python tools/clean_captures.py --apply N from the wiki to retire its numbered directory. For a final submission you can use move N review --clean. Closing a card also triggers cleanup. Keep active tasks, shared inputs still needed by tests, durable fixtures and user originals outside this cleanup. Verify the served evidence and download again after removal.
 - On resume, inspect Builds, the wiki release manifest and attached media first. An empty Captures folder is normal. For an older workflow that put builds there, preserve a verified existing build in Builds before switching links. Rebuild only if needed. Never publish a missing path.
 - For a Windows delivery, follow [the release and journal checks](references/delivery.md). Verify the executable, installed dependencies and the downloaded ZIP independently of temporary data. Give direct links to the stable executable and numbered folder, the wiki download, the tested revision and any unverified steps.
@@ -40,7 +50,7 @@ Commit the reviewed local baseline in each repository before cloning for tests. 
 
 ## Hand off the new game
 
-Finish Create with this step. Run `python "<skill>/scripts/project.py" handoff "<game>"` after updating the journal. Confirm the local wiki serves the expected game and board. Use the returned absolute paths, current milestone, evidence, open card IDs, language and next decision. Keep unrelated chat history out of the handoff.
+Finish Create with this step. Run `python "<skill>/scripts/project.py" handoff "<game>"` after updating the journal. Confirm the local wiki serves the expected game and board. Check the reported wiki identity and finish customization when both inputs are available. Use the returned absolute paths, current milestone, evidence, open card IDs, language and next decision. Keep unrelated chat history out of the handoff.
 
 In Codex Desktop, when the user has asked to open the new project chat, perform the handoff in the same turn.
 
@@ -59,7 +69,7 @@ For an active working session, reuse the configured wiki if its title and board 
 
 ## Design
 
-Capture the player fantasy, repeatable action, meaningful decision, feedback and reason to replay. Identify assumptions and open questions. For brainstorming, offer distinct options with a tradeoff and the smallest playable test for each. Link them from the milestone. Track accepted choices with date, scope and validation. Prototype the riskiest decision in greybox with a fast restart. The player decides whether it is fun before investing in polish.
+Apply the wiki identity when the idea and concept are ready. Capture the player fantasy, repeatable action, meaningful decision, feedback and reason to replay. Identify assumptions and open questions. For brainstorming, offer distinct options with a tradeoff and the smallest playable test for each. Link them from the milestone. Track accepted choices with date, scope and validation. Prototype the riskiest decision in greybox with a fast restart. The player decides whether it is fun before investing in polish.
 
 ## Manage
 
@@ -78,7 +88,7 @@ python tools/card.py move 2 review --front --proof ../park-data/Captures/0002/re
 python tools/card.py attach 2 --proof ../park-data/Captures/0002/tests.xml
 ```
 
-Use the card tool for writes. Keep blocked decisions in waiting with a reason and next action. Use later for deferred work. Review does not imply user approval. Close only after the applicable acceptance checks. Keep the board, evidence and handoff in sync. Continue independent authorized work without duplicating tasks.
+Use the card tool for writes. Use `retitle N --title "..."` only to correct the scope of an unsubmitted task. Reuse identical proof files while preserving card-specific captions. Keep blocked decisions in waiting with a reason and next action. Use later for deferred work. Review does not imply user approval. Close only after the applicable acceptance checks. Keep the board, evidence and handoff in sync. Continue independent authorized work without duplicating tasks.
 
 Put the most informative in-game screenshot first, ahead of the notes, on each visual card and the board. Give each proof a caption. Use `--capture` for references and `--proof` for outcomes. Preserve previous evidence and reading state when adding context with `attach`. Submit a new result for review with `move N review --proof ...`. Verify seen cards are in Archive and absent from pending review across all views. At handoff reconcile doing cards with active work. Return stopped work to the queue with its next step.
 
@@ -90,7 +100,7 @@ Confirm the card is doing and the scope belongs to the current role. Preserve .m
 
 Reserve the editor queue before heavy work. Check other project queues and running processes. Run one heavy job at a time with four cores, below-normal priority, at least 6 GiB free and DOTNET_PROCESSOR_COUNT=4. Use a dedicated process. Release the queue entry with outcome and timestamp even on failure. Never run batch Unity in the main game folder.
 
-For a new starter, from the committed game root run `powershell -NoProfile -File Tools/batch/check.ps1 -Slot 2 -Card 1`. The script creates an isolated local clone under the parent's _worktrees folder. Inspect stale or dirty clones before reuse. Review Unity-generated settings and package lock files after first import. Preserve useful changes with targeted commits. Choose an available slot or fast-forward a verified clean clone. Verify the tested revision, Unity log and NUnit XML. Existing games use their own test and build scripts. Run relevant pure C#, build, player, replay and multiplayer checks when applicable. Distinguish skipped, failed and unrun tests.
+For a new starter, from the committed game root run `powershell -NoProfile -File Tools/batch/check.ps1 -Card 1`. The script creates an isolated local clone under the parent's _worktrees folder. Inspect stale or dirty clones before reuse. Review Unity-generated settings and package lock files after first import. Preserve useful changes with targeted commits. Choose an available slot or fast-forward a verified clean clone. Verify the tested revision, Unity log and NUnit XML. Existing games use their own test and build scripts. Run relevant pure C#, build, player, replay and multiplayer checks when applicable. Distinguish skipped, failed and unrun tests.
 
 Inspect a real screenshot of the affected view. For setup, capture the served wiki and check test results. Use temporary capture output to attach durable evidence to the wiki. Check the first image, thumbnails, media playback and downloads from the served pages. Record what worked, limitations, and how to reproduce. Verify the served journal after moving the card. End with the current milestone, outstanding decisions and next action when relevant.
 

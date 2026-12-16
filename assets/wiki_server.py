@@ -1,5 +1,8 @@
 """Local, bilingual project handbook and task journal."""
 import argparse
+import runpy
+from functools import lru_cache
+from io import BytesIO
 from html import escape as h, unescape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -16,6 +19,8 @@ ROOT = TOOLS.parent
 CONFIG = json.loads((ROOT / "config.json").read_text("utf8"))
 LANG = CONFIG.get("language", "en")
 NAME = h(CONFIG["name"])
+IDENTITY = ROOT/"identity.json"
+render_identity = runpy.run_path(str(TOOLS/"identity.py"))["render"]
 
 
 def tr(en, es):
@@ -96,7 +101,7 @@ def gallery(c, compact=False):
         name = labels.get(src) or (tr("Reference","Referencia") if src in refs else tr("Screenshot","Captura")) + f' {index}'
         label = h(name + " · " + c["title"])
         return (f'<a class="frame" href="/{h(src)}" data-label="{h(name)}" title="{label}">'
-                f'<img src="/{h(src)}" loading="lazy" decoding="async" alt="{label}"></a>')
+                f'<img src="/{h(src)}?thumb=1" loading="lazy" decoding="async" alt="{label}"></a>')
     count = len(photos)
     caption = labels.get(photos[0],tr("Reference","Referencia") if photos[0] in refs else "")
     count_label = f'{count} ' + (tr("image","imagen") if count==1 else tr("images","imágenes"))
@@ -261,6 +266,12 @@ def render():
         add(key, section, title, body, toc=md.toc if "<h2" in body else "")
         menus[section].append(key)
 
+    try:
+        identity = json.loads(IDENTITY.read_text("utf8")) if IDENTITY.is_file() else {}
+        tagline, identity_css = render_identity(ROOT, identity)
+    except (OSError, KeyError, TypeError, ValueError):
+        # A damaged theme must never make cards or build downloads inaccessible.
+        tagline, identity_css = "", ""
     cards = json.loads((ROOT/"cards.json").read_text("utf8"))["cards"]
     reviewed = [c for c in cards if archived_review(c)]
     visible = [c for c in cards if not archived_review(c)]
@@ -311,7 +322,7 @@ def render():
     # The summary is shown outside the document, so resolve links against its actual location.
     current = re.split(r"<h3\b", current, maxsplit=1)[0]
     current = re.sub(r'(href|src)="([^"]+)"',lambda m: f'{m[1]}="{h(urljoin("/"+SHIP,unescape(m[2])))}"',current)
-    home = (f'<section class="hero"><small>{tr("Project wiki","Wiki del proyecto")}</small><h1>{NAME}</h1>'
+    home = (f'<section class="hero"><small>{h(tagline) if tagline else tr("Project wiki","Wiki del proyecto")}</small><h1>{NAME}</h1>'
             f'<div class="shortcuts">{link(B,BOARD)}{link(ROAD,tr("Roadmap","Hoja de ruta"))}{link(targets[IDEAS],IDEAS)}</div></section>'
             f'{quick_links(pages)}<div class="stats">{stats}</div><div class="split"><section>{current}{link(SHIP,pages[SHIP][1]+" →")}</section>'
             f'<section><h2>{tr("Needs your input","Pendiente de ti")}</h2>'
@@ -329,6 +340,7 @@ def render():
     output["journal/reviews.json"] = json.dumps(public,ensure_ascii=False).encode()
     for file in ("wiki.css","wiki.js","landscape.svg"):
         output[file] = (TOOLS/file).read_bytes()
+    output["wiki.css"] += identity_css.encode()
     search = tr("Search the wiki", "Buscar en la wiki")
     digest = hashlib.sha256(Path(__file__).read_bytes())
     digest.update(encoded.encode())
@@ -371,6 +383,8 @@ def pages():
     with _lock:
         sources = [ROOT/"cards.json", *ROOT.glob("windows.json"), *sorted((ROOT/"docs").rglob("*.md")),
                    *(TOOLS/x for x in ("wiki.css","wiki.js","landscape.svg"))]
+        if IDENTITY.is_file():
+            sources.append(IDENTITY)
         # A build or clip may arrive independently of the manifest.
         current, clip = release(), release_clip()
         if current:
@@ -389,6 +403,22 @@ def build():
         target = ROOT/"site"/key
         target.parent.mkdir(exist_ok=True,parents=True)
         target.write_bytes(value)
+
+
+@lru_cache(maxsize=64)
+def thumbnail(filename, stamp):
+    """Bounded memory cache. No persistent derivative files or edits to original art."""
+    try:
+        from PIL import Image, ImageOps
+        with Image.open(filename) as image:
+            if image.width*image.height > 42000000:
+                return None
+            image.thumbnail((560, 350))
+            out = BytesIO()
+            ImageOps.exif_transpose(image).save(out, "WEBP", quality=83)
+            return out.getvalue()
+    except (ImportError, OSError, ValueError, KeyError):
+        return None
 
 
 class Wiki(BaseHTTPRequestHandler):
@@ -468,7 +498,12 @@ class Wiki(BaseHTTPRequestHandler):
             if path.parent == ROOT/"img" and path == ROOT/key and path.is_file():
                 if path.suffix.lower()==".mp4":
                     return self.video(path)
-                content = path.read_bytes()
+                if picture(key) and urlsplit(self.path).query == "thumb=1":
+                    content = thumbnail(str(path), path.stat().st_mtime_ns)
+                    if content:
+                        kind = "image/webp"
+                if not content:
+                    content = path.read_bytes()
         if content is None:
             self.send_error(404)
             return

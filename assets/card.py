@@ -46,7 +46,20 @@ def attachments(c, args):
                         hasher.update(part)
                 digest = hasher.hexdigest()[:20]
                 target = dest/f"{c['id']:04d}-{digest}{p.suffix.lower()}"
-                if not target.is_file():
+                # Reuse only verified copies. Each card keeps its own labels.
+                for prior in sorted(dest.glob("[0-9][0-9][0-9][0-9]*-"+digest+p.suffix.lower())):
+                    if prior.resolve() != prior or not prior.is_file() or not prior.name.split("-")[0].isdigit():
+                        continue
+                    check = hashlib.sha256()
+                    with prior.open("rb") as existing:
+                        for part in iter(lambda:existing.read(1024*1024),b""):
+                            check.update(part)
+                    if check.digest() == hasher.digest():
+                        target = prior
+                        break
+                else:
+                    if os.path.lexists(target):
+                        raise SystemExit("Existing proof has unexpected content")
                     shutil.copyfile(p,target)
             rel = "img/" + target.name
             entries = c.setdefault(key,[])
@@ -71,6 +84,10 @@ def update(args):
         card = next((c for c in db["cards"] if c["id"]==args.id),None)
         if card is None:
             raise SystemExit("Unknown card")
+        if args.cmd=="retitle":
+            if card["state"] not in ("queued","doing","waiting","later") or card.get("delivery") or not args.title.strip():
+                raise SystemExit("Only retitle an unsubmitted task")
+            card["title"] = args.title.strip()
         if args.cmd=="seen":
             card["seen"]=True
         if args.cmd in ("attach","move"):
@@ -115,6 +132,10 @@ if __name__=="__main__":
         parser.add_argument("--caption",action="append")
         parser.add_argument("--capture",type=Path,action="append",help="User-provided reference")
         parser.add_argument("--note")
+    r=sub.add_parser("retitle", help="Update the scope of an unsubmitted task")
+    r.add_argument("id",type=int)
+    r.add_argument("--title",required=True)
+    r.add_argument("--note")
     t=sub.add_parser("note")
     t.add_argument("id",type=int)
     t.add_argument("note")
