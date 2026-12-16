@@ -110,7 +110,14 @@ def create(args):
     for folder in ("Captures/0001","Builds","Logs"):
         (data/folder).mkdir(parents=True)
     write(data/".gitignore","Captures/\nBuilds/\nLogs/")
-    write(data/"README.md","# "+name+"\n\nLocal evidence in Captures/NNNN, builds in Builds, logs in Logs.")
+    storage = (
+        "Builds/ conserva el juego completo, sus ZIP y manifiestos. Logs/ guarda registros. "
+        "Captures/NNNN/ es temporal. Copia las pruebas útiles a la wiki con tools/card.py."
+        if args.language == "es" else
+        "Builds/ keeps complete players, ZIPs and manifests. Logs/ holds logs. "
+        "Captures/NNNN/ is temporary. Copy selected evidence to the wiki with tools/card.py."
+    )
+    write(data/"README.md", "# "+name+"\n\n"+storage)
     write(wiki/".gitignore","site/\n__pycache__/\n*.lock\n*.tmp")
     for tool in ("card.py","wiki_server.py","wiki.css","wiki.js","test_reviews.py","landscape.svg"):
         write(wiki/"tools"/tool,(ASSETS/tool).read_text("utf8"))
@@ -131,6 +138,31 @@ def create(args):
     handoff(game)
 
 
+def windows_release(wiki, data, config):
+    """Report durable local files. Verification of the archive is a delivery step."""
+    try:
+        info = json.loads((wiki/"windows.json").read_text("utf-8-sig"))
+    except (OSError, ValueError):
+        return None
+    revision = info.get("revision") if isinstance(info, dict) else None
+    name = config.get("name")
+    if not (isinstance(revision, str) and re.fullmatch(r"[a-f0-9]{7,40}", revision)
+            and isinstance(name, str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9]{0,47}", name)):
+        return None
+    stem = f"{name}-{revision}"
+    folder = data / "Builds" / stem
+    exe = folder / "Windows" / (name+".exe")
+    archive = folder / (stem+"-Windows.zip")
+    def available(path):
+        return str(path) if path.is_file() and path.resolve() == path else None
+    return {"revision": revision, "player": available(exe), "archive": available(archive)}
+
+
+def active_card(card):
+    return card["state"] in ("doing", "waiting", "queued") or (
+        card["state"] == "review" and not card.get("seen"))
+
+
 def handoff(game):
     """Emit local context for the host. This command never starts a chat."""
     game = Path(os.path.abspath(game))
@@ -149,10 +181,12 @@ def handoff(game):
     cards = json.loads((wiki/"cards.json").read_text("utf-8-sig"))["cards"]
     print(json.dumps({
         "game": str(game), "wiki": str(wiki), "data": str(data), "port": port,
+        "builds": str(data / "Builds"), "captures": str(data / "Captures"),
+        "windows": windows_release(wiki, data, config),
         "wiki_url": f"http://127.0.0.1:{port}/", "language": config.get("language"),
         "board": str(wiki/"docs/ShipBoard.md"),
         "cards": [{k: c[k] for k in ("id", "state", "milestone", "lane")}
-                  for c in cards if c["state"] in ("doing", "review", "waiting", "queued")]
+                  for c in cards if active_card(c)]
     }))
 
 
@@ -168,6 +202,13 @@ def status(game):
             print(repo, git(repo,"status","--short","--branch")[:1600])
         else:
             print("Check repository:", repo)
+    print("Builds", data / "Builds")
+    print("Captures (temporary)", data / "Captures")
+    if (wiki / "config.json").is_file():
+        cfg = json.loads((wiki / "config.json").read_text("utf-8-sig"))
+        release = windows_release(wiki, data, cfg)
+        if release:
+            print("Windows", json.dumps(release, ensure_ascii=False))
     for p in [game/"ProjectSettings/ProjectVersion.txt",game/".claude/launch.json",
               wiki/"docs/ShipBoard.md",root/("cola_editores_"+game.name+".txt")]:
         if p.is_file():
@@ -175,11 +216,13 @@ def status(game):
             print(p, text[-500:] if p.suffix==".txt" else text[:1200])
     if (wiki/"cards.json").exists():
         for c in json.loads((wiki/"cards.json").read_text("utf-8-sig"))["cards"]:
-            if c["state"] in ("doing","queued","review","waiting"):
+            if active_card(c):
                 print(c["id"],c["state"],c["lane"],c["title"])
 
 
 if __name__ == "__main__":
+    # PowerShell can redirect status output through a legacy code page.
+    sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command",required=True)
     new = commands.add_parser("create")

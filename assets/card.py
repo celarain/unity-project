@@ -5,12 +5,59 @@ import json
 import os
 from pathlib import Path
 import shutil
-import uuid
+import hashlib
 
 ROOT = Path(__file__).resolve().parents[1]
 FILE = ROOT/"cards.json"
 STATES = ["doing","queued","review","waiting","later","closed"]
 LANES = "ceo motor sim red gameplay arte historia audio qa diario".split()
+
+
+MEDIA = (".png",".jpg",".webp",".jpeg")
+PROOFS = MEDIA + (".xml",".txt",".pdf",".wav",".mp4")
+
+
+def attachments(c, args):
+    # Supplementary evidence keeps the reader's acknowledgement. A new review resets it.
+    pictures = args.capture or []
+    files = args.proof or []
+    labels = args.caption or []
+    if labels and len(labels) != len(files):
+        raise SystemExit("Supply one --caption per --proof")
+    if args.cmd == "attach" and not pictures and not files:
+        raise SystemExit("Supply --capture or --proof")
+    for paths, allowed in ((pictures, MEDIA), (files, PROOFS)):
+        for p in paths:
+            if not p.is_file() or p.suffix.lower() not in allowed:
+                raise SystemExit(f"Unsupported or missing evidence: {p}")
+    if args.cmd == "move" and args.state == "review" and not (files or c.get("proofs")):
+        raise SystemExit("Review requires evidence")
+    cover = args.front or (args.cmd == "move" and args.state == "review")
+    for key, items in (("captures", pictures), ("proofs", files)):
+        for i, p in enumerate(items):
+            dest = ROOT/"img"
+            dest.mkdir(exist_ok=True)
+            if p.resolve().parent == dest.resolve():
+                target = p
+            else:
+                hasher = hashlib.sha256()
+                with p.open("rb") as source:
+                    for part in iter(lambda:source.read(1024*1024),b""):
+                        hasher.update(part)
+                digest = hasher.hexdigest()[:20]
+                target = dest/f"{c['id']:04d}-{digest}{p.suffix.lower()}"
+                if not target.is_file():
+                    shutil.copyfile(p,target)
+            rel = "img/" + target.name
+            entries = c.setdefault(key,[])
+            if rel not in entries:
+                entries.append(rel)
+            if cover and key == "proofs" and p.suffix.lower() in MEDIA:
+                entries.remove(rel)
+                entries.insert(0,rel)
+                cover = False
+            if key == "proofs" and labels:
+                c.setdefault("captions",{})[rel] = labels[i]
 
 
 def update(args):
@@ -26,17 +73,13 @@ def update(args):
             raise SystemExit("Unknown card")
         if args.cmd=="seen":
             card["seen"]=True
+        if args.cmd in ("attach","move"):
+            attachments(card,args)
         if args.cmd=="move":
-            if args.proof:
-                suffix = args.proof.suffix.lower()
-                if suffix not in (".png",".jpg",".webp",".xml",".txt",".pdf"):
-                    raise SystemExit("Unsupported proof type")
-                rel = "img/%04d-%s%s" % (card["id"],uuid.uuid4().hex,suffix)
-                (ROOT/"img").mkdir(exist_ok=True)
-                shutil.copyfile(args.proof,ROOT/rel)
-                card["proofs"].append(rel)
-            if args.state=="review" and not card["proofs"]:
-                raise SystemExit("Review requires evidence")
+            if args.state=="review":
+                # A resubmission can reuse both the proof and the timestamp.
+                card["delivery"] = card.get("delivery",0) + 1
+                card.pop("seen",None)
             card.pop("marked",None)
             if args.state=="review" and getattr(args,"marked",False):
                 card["marked"]=True
@@ -64,8 +107,14 @@ if __name__=="__main__":
     m.add_argument("id",type=int)
     m.add_argument("state",choices=STATES)
     m.add_argument("--marked",action="store_true",help="Restore a lost browser check when moving to review")
-    m.add_argument("--proof",type=Path)
-    m.add_argument("--note")
+    a=sub.add_parser("attach",help="Add evidence to an existing record without changing its state or seen flag")
+    a.add_argument("id",type=int)
+    for parser in (a,m):
+        parser.add_argument("--front","--cover",action="store_true",help="Show the first image before existing proof")
+        parser.add_argument("--proof",type=Path,action="append")
+        parser.add_argument("--caption",action="append")
+        parser.add_argument("--capture",type=Path,action="append",help="User-provided reference")
+        parser.add_argument("--note")
     t=sub.add_parser("note")
     t.add_argument("id",type=int)
     t.add_argument("note")

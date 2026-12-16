@@ -82,9 +82,9 @@ Each game gets three independent **local Git repositories**. Creating a workspac
 | --- | --- |
 | [`beacon/`](assets/unity) | Unity project, URP settings, Input System package, C# assembly definitions and project rules |
 | [`beacon-wiki/`](assets/wiki_server.py) | Design decisions, proposals, milestones, task history and review evidence |
-| [`beacon-data/`](assets/check.ps1) | Local builds, logs, screenshots and NUnit results, ignored by Git by default |
+| [`beacon-data/`](assets/check.ps1) | Complete players and ZIPs in `Builds/`, logs in `Logs/` and temporary test output in `Captures/` |
 
-The [test runner](assets/check.ps1) checks a committed revision in a separate clone. It uses a four-core limit and below-normal priority. The [journal](assets/card.py) keeps review evidence attached to the task it belongs to.
+The [test runner](assets/check.ps1) checks a committed revision in a separate clone. It uses a four-core limit and below-normal priority. The [journal](assets/card.py) copies selected evidence to the wiki. A build or card must still work when temporary captures are gone. See the [release checks](references/delivery.md).
 
 <details>
 <summary><strong>Run the generator directly from PowerShell</strong></summary>

@@ -9,6 +9,13 @@ Use one workflow across sessions. Keep skill code and documentation in English. 
 
 Invoke with `$unity-project` in Codex or `/unity-project` in Claude Code. Use the directory containing this SKILL.md as <skill>. Both hosts share the same generator, cards and rules. New games use AGENTS.md as the source of truth and CLAUDE.md imports it with @AGENTS.md. Keep existing host-specific instructions intact.
 
+## Storage and delivery
+
+- Keep playable builds and ZIPs in `../<slug>-data/Builds/` from the start. Give each release its own directory. Keep the executable with its complete runtime, the archive, checksums and release metadata. Keep build logs in `Logs/`.
+- Everything in `../<slug>-data/Captures/NNNN/` is disposable staging. Collect raw images, recordings and test results there. Copy selected evidence into the wiki using `tools/card.py` before handoff. The wiki owns its copies in `img/`. Link the diary and docs to those copies. No build, download, saved fixture, handoff or gallery may require Captures to exist. Do not remove user files as part of this check.
+- On resume, inspect Builds, the wiki release manifest and attached media first. An empty Captures folder is normal. For an older workflow that put builds there, preserve a verified existing build in Builds before switching links. Rebuild only if needed. Never publish a missing path.
+- For a Windows delivery, follow [the release and journal checks](references/delivery.md). Verify the executable, installed dependencies and the downloaded ZIP independently of temporary data. Give a direct executable and folder link, the wiki download, the tested revision and any unverified steps.
+
 ## Select the task
 
 Infer the mode from the latest request and workspace. Answer questions directly. A status request calls for inspection. A reference game informs genre and feel. Record only explicit design choices as decisions. Project setup alone does not authorize publication, scheduled jobs or changes to other games.
@@ -67,10 +74,13 @@ python tools/card.py list
 python tools/card.py new --title "..." --lane gameplay --milestone H1 --state queued --quote "..." --note "..."
 python tools/card.py move 2 doing
 python tools/card.py note 2 "..."
-python tools/card.py move 2 review --proof ../park-data/Captures/0002/result.png --note "..."
+python tools/card.py move 2 review --front --proof ../park-data/Captures/0002/result.png --caption "..." --note "..."
+python tools/card.py attach 2 --proof ../park-data/Captures/0002/tests.xml
 ```
 
 Use the card tool for writes. Keep blocked decisions in waiting with a reason and next action. Use later for deferred work. Review does not imply user approval. Close only after the applicable acceptance checks. Keep the board, evidence and handoff in sync. Continue independent authorized work without duplicating tasks.
+
+Put the most informative in-game screenshot first, ahead of the notes, on each visual card and the board. Give each proof a caption. Use `--capture` for references and `--proof` for outcomes. Preserve previous evidence and reading state when adding context with `attach`. Submit a new result for review with `move N review --proof ...`. Verify seen cards are in Archive and absent from pending review across all views. At handoff reconcile doing cards with active work. Return stopped work to the queue with its next step.
 
 ## Develop
 
@@ -82,8 +92,8 @@ Reserve the editor queue before heavy work. Check other project queues and runni
 
 For a new starter, from the committed game root run `powershell -NoProfile -File Tools/batch/check.ps1 -Slot 2 -Card 1`. The script creates an isolated local clone under the parent's _worktrees folder. Inspect stale or dirty clones before reuse. Review Unity-generated settings and package lock files after first import. Preserve useful changes with targeted commits. Choose an available slot or fast-forward a verified clean clone. Verify the tested revision, Unity log and NUnit XML. Existing games use their own test and build scripts. Run relevant pure C#, build, player, replay and multiplayer checks when applicable. Distinguish skipped, failed and unrun tests.
 
-Inspect a real screenshot of the affected view. For setup, capture the served wiki and check test results. Store evidence under the sibling data folder in Captures/NNNN. Record what worked, limitations, and how to reproduce. Verify the served journal after moving the card. End with the current milestone, outstanding decisions and next action when relevant.
+Inspect a real screenshot of the affected view. For setup, capture the served wiki and check test results. Use temporary capture output to attach durable evidence to the wiki. Check the first image, thumbnails, media playback and downloads from the served pages. Record what worked, limitations, and how to reproduce. Verify the served journal after moving the card. End with the current milestone, outstanding decisions and next action when relevant.
 
 ## Improve
 
-Distinguish a game decision from a reusable method. Record game-specific changes in that game's wiki. When asked to improve the shared workflow, update this skill or its templates, test in a disposable workspace, and validate both creation and resume. Run `python scripts/test_journal.py` from the skill folder for changes to the journal. Check collision refusal, journal transitions, served links and clean Git boundaries. Changes to the starter apply to future games. Migrate existing projects only within explicit scope.
+Distinguish a game decision from a reusable method. Record game-specific changes in that game's wiki. When changing a reusable wiki feature, carry it into this skill, its generator, both language templates, assets and regression tests in the same change. Keep game-specific art, names, routes and data in their project. Check the generated journal and handoff in disposable workspaces after discarding only the test fixtures in Captures. Run `python scripts/test_journal.py` from the skill folder for changes to the journal. Check collision refusal, journal transitions, served links and clean Git boundaries. Changes to the starter apply to future games. Migrate existing projects only within explicit scope.
