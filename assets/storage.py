@@ -151,7 +151,7 @@ def profile_root():
 def audit_folder(game, shared):
     if not shared:
         return game.with_name(game.name+"-data")/"Logs"
-    # Cross-project inventory stays local to the operator, outside all three repos.
+    # Cross-project inventory stays local to the operator, outside the game and wiki.
     home = profile_root()
     key = sha256(os.path.normcase(str(game.parent)).encode()).hexdigest()[:16]
     return home/"unity-project"/"storage"/key
@@ -403,8 +403,7 @@ def report(game, shared=False):
         components[key] = measure(data/key)[0]
     for key in ["img", ".git"]:
         components[key] = measure(wiki/key)[0]
-    for key in ("wiki", "game", "data"):
-        repo = {"wiki": wiki, "game": game, "data": data}[key]
+    for key, repo in (("wiki", wiki), ("game", game)):
         components["git_"+key] = measure(repo/".git")[0]
     items = project_sizes(game, shared)
     for project in items:
@@ -466,7 +465,7 @@ def maintain(game, info, selected, restore=None, after_build=False):
                     if b["eligible"]:
                         change_release(depot, cfg["name"], b["number"], False)
                         actions.append(["archive", b["number"], b["eligible"]])
-                for repo in (() if after_build else (game, wiki, data)):
+                for repo in (() if after_build else (game, wiki)):
                     if (repo/".git").is_dir():
                         git(repo, "maintenance", "run", "--task=commit-graph")
         if actions:

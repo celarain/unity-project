@@ -110,18 +110,20 @@ def create(args):
     name = "".join(t.capitalize() for t in slug.split("-"))
     if name.lower() in ("system","unityengine","unityeditor","nunit","microsoft"):
         name = "Game"+name
-    for repo in (game,wiki,data):
+    for repo in (game, wiki):
         repo.mkdir()
         git(repo,"init","-b","main")
+    data.mkdir()
     queue.touch(exist_ok=False)
     for folder in ("Captures/0001","Builds","Logs"):
         (data/folder).mkdir(parents=True)
-    write(data/".gitignore","Captures/\nBuilds/\nLogs/")
+    # Also keep this folder out of any enclosing Git working tree.
+    write(data/".gitignore", "*")
     storage = (
-        "Builds/NNNN/ conserva el juego y el ZIP por tarjeta. Abre Builds/latest/"+name+".exe para jugar. Logs/ guarda registros. "
+        "Carpeta local sin versionar. Builds/NNNN/ conserva el juego y el ZIP por tarjeta. Abre Builds/latest/"+name+".exe para jugar. Logs/ guarda registros. "
         "Captures/NNNN/ es temporal. Copia las pruebas útiles a la wiki con tools/card.py."
         if args.language == "es" else
-        "Builds/NNNN/ keeps each numbered player and ZIP. Play Builds/latest/"+name+".exe. Logs/ holds logs. "
+        "Local storage outside version control. Builds/NNNN/ keeps each numbered player and ZIP. Play Builds/latest/"+name+".exe. Logs/ holds logs. "
         "Captures/NNNN/ is temporary. Copy selected evidence to the wiki with tools/card.py."
     )
     write(data/"README.md", "# "+name+"\n\n"+storage)
@@ -244,11 +246,12 @@ def status(game):
         game = root.parent / re.sub(r"-\d+$","",game.name)
         root = game.parent
     wiki, data = [root/(game.name+s) for s in ("-wiki","-data")]
-    for repo in (game,wiki,data):
+    for repo in (game, wiki):
         if (repo/".git").exists():
             print(repo, git(repo,"status","--short","--branch")[:1600])
         else:
             print("Check repository:", repo)
+    print("Local data" if data.is_dir() else "Missing data folder", data)
     print("Disk free (GB)", round(shutil.disk_usage(game).free / 1e9, 2))
     print("Wiki identity", identity_state(wiki))
     print("Builds", data / "Builds")

@@ -76,6 +76,7 @@ def resume(game, data, lang, cards):
     status = run(game.parent, sys.executable, GEN, "status", game)
     info = json.loads(run(game.parent, sys.executable, GEN, "handoff", game))
     assert game.name in status and Path(info["game"]) == game
+    assert "Check repository:" not in status and "Missing data folder" not in status
     assert info["language"] == lang and Path(info["data"]) == data
     for folder in ("Captures", "Builds"):
         assert Path(info[folder.lower()]) == data / folder
@@ -283,12 +284,13 @@ def check(root, lang):
         assert get("/"+theme["image"]+"?thumb=1")
     config = json.loads((wiki / "config.json").read_bytes())
     assert config["slug"] == slug and config["language"] == lang
-    for repo in (game, wiki, data):
+    for repo in (game, wiki):
         assert Path(run(repo, "git", "rev-parse", "--show-toplevel").strip()).resolve() == repo.resolve()
         run(repo, "git", "add", ".")
+    assert not (data/".git").exists()
     assert "Already exists" in run(root, *create, ok=False)
     resume(game, data, lang, {1})
-    for repo in (game, wiki, data):
+    for repo in (game, wiki):
         clean(repo)
     clip = evidence(wiki, data)
     downloads(wiki, data, config, clip)
@@ -342,8 +344,8 @@ def check(root, lang):
     closed = json.loads(journal.read_bytes())["cards"][0]
     assert closed["seen"] and closed["state"] == "closed" and closed["proofs"] == entry["proofs"]
     assert not (data / "Captures").exists()
-    for repo in (data, game):
-        clean(repo)
+    clean(game)
+    assert not (data/".git").exists()
     print(lang, "OK - create, collision, resume, links, Chrome, archive, attached evidence, ZIP, SHA, Git boundaries")
 
 

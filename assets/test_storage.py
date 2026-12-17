@@ -20,10 +20,10 @@ class StorageTests(unittest.TestCase):
         self.wiki = self.root/"studio-game-wiki"
         self.work = self.root/"_worktrees"
         self.depot = self.data/"Builds"
-        for p in (self.game, self.data, self.wiki):
+        for p in (self.game, self.wiki):
             p.mkdir()
             s.git(p, "init", "-b", "main")
-        self.depot.mkdir()
+        self.depot.mkdir(parents=True)
         (self.data/"Logs").mkdir()
         s.save(self.wiki/"config.json", dict(name="StudioGame", slug="studio-game"))
         self.work.mkdir()

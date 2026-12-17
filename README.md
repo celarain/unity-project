@@ -13,7 +13,7 @@ Unity Project gives your game a local wiki, a task board and a clean Unity start
 
 ## Quick start
 
-**Windows** · **Unity 6000.7.0f1** · **Git** · **Python 3.10+** · **Codex or Claude Code**
+**Windows** · **Unity 6000.7.0f1** · **Git** · **GitHub CLI** · **Python 3.10+** · **Codex or Claude Code**
 
 In PowerShell, install Markdown and choose the skill directory for your assistant. Run one or both clone commands.
 
@@ -76,7 +76,9 @@ Prefix each prompt with `$unity-project` in Codex or `/unity-project` in Claude 
 
 ## Inside the workspace
 
-Each game gets three independent **local Git repositories**. Creating a workspace leaves your games off GitHub.
+Each game has **two private GitHub repositories** and a local data folder. The skill publishes the reviewed game and wiki commits after setup and at the end of each work session with changes. Sign in with `gh auth login` and check the active account with `gh auth status`. The wiki server stays local.
+
+After committing the intended paths, run `python scripts/sync_private.py "<game>"` from this skill to sync both repositories. It creates private repositories for new projects, checks existing destinations and verifies both remote revisions. It never stages files or force-pushes. Keep the data folder out of Git, including ZIPs and temporary files.
 
 | Folder | What lives there |
 | --- | --- |
@@ -116,7 +118,7 @@ Write-Host "Open http://127.0.0.1:$port/"
 python .\beacon-wiki\tools\wiki_server.py
 ```
 
-Press Ctrl+C to stop the local server. Direct generation leaves the initial commits, playtest plan and Unity validation to you or a later assistant session.
+Press Ctrl+C to stop the local server. The standalone generator only prepares files. Review and commit the game and wiki separately, run `python "$skill\scripts\sync_private.py" .\beacon`, then validate the starter in Unity.
 
 </details>
 

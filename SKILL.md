@@ -1,6 +1,6 @@
 ---
 name: unity-project
-description: Create, design, coordinate, develop, review, resume, and improve Unity games using three local repositories, an English or Spanish wiki, milestone boards, journal cards, and isolated Unity tests. Use for new Unity game requests and ongoing projects following this workflow.
+description: Create, design, coordinate, develop, review, resume, and improve Unity games using private game and wiki repositories with local build storage, an English or Spanish wiki, milestone boards, journal cards, and isolated Unity tests. Use for new Unity game requests and ongoing projects following this workflow.
 ---
 
 # Unity Project
@@ -28,12 +28,18 @@ As soon as both the game idea and its concept art are available, customize the w
 
 ## Select the task
 
-Infer the mode from the latest request and workspace. Answer questions directly. A status request calls for inspection. A reference game informs genre and feel. Record only explicit design choices as decisions. Project setup alone does not authorize publication, scheduled jobs or changes to other games.
+Infer the mode from the latest request and workspace. Answer questions directly. A status request calls for inspection. A reference game informs genre and feel. Record only explicit design choices as decisions. The private Git workflow below applies to each game. Public releases, scheduled jobs and changes to other games need separate authorization.
 
 - New game with a distinct folder → Create, then Design within scope.
 - Existing project or continuation → Resume first.
 - Ideas, production planning, implementation, verification or methodology changes → Design, Manage, Develop, Review or Improve. Combine modes when needed.
 - If the target could be two different games and the choice affects writes, clarify before editing. Inspect and repair partial workspaces individually.
+
+## Private GitHub sync
+
+- Always publish the game and its sibling wiki to separate **private** GitHub repositories, `<slug>` and `<slug>-wiki`. Use the intended authenticated account. Keep the wiki server on loopback. Never initialize, stage, commit, push or upload `<slug>-data`, including builds, ZIPs, logs and raw captures. Leave any legacy data Git metadata untouched. Selected journal evidence belongs in the wiki.
+- After the first reviewed commits and at the end of each work session with changes, commit by path in the two repositories as needed, then run `python "<skill>/scripts/sync_private.py" "<game>"` from the main workspace. Include final journal updates. On resume, check for missing remotes and unpublished commits and finish the sync during the next authorized work. Keep status checks, read-only requests, test fixtures and editor clones offline.
+- Review outgoing history for secrets and unrelated files. The helper uses GitHub CLI to create missing private repositories, checks both destinations and pushes only committed branches without force. Verify both private URLs and remote commit IDs. If access fails, a name collides or histories diverge, preserve local work, report the exact unsynced repository and resolve the blocker before claiming a backup. Never change an existing repository's visibility or redirect its remote to work around an error.
 
 ## Create
 
@@ -44,13 +50,13 @@ $env:PYTHONUTF8 = '1'
 python "<skill>/scripts/project.py" create park --root "<parent>" --brief "<original request>"
 ```
 
-The generator initializes three local Git repositories, a queue, an available loopback port, localized rules and wiki, two starter scenes, assemblies, layout tests and card 0001 in progress. Inspect the paths and namespace. Fill in Vision, ShipBoard, Status, Open_Questions, Decisions (Decisiones in Spanish) and Proposals from the brief. Keep the name provisional when only a folder was given. Tailor ownership to the project. Exclude other games' content, credentials, history and artwork.
+The generator initializes Git for the game and wiki, a local data folder, a queue, an available loopback port, localized rules and wiki, two starter scenes, assemblies, layout tests and card 0001 in progress. Inspect the paths and namespace. Fill in Vision, ShipBoard, Status, Open_Questions, Decisions (Decisiones in Spanish) and Proposals from the brief. Keep the name provisional when only a folder was given. Tailor ownership to the project. Exclude other games' content, credentials, history and artwork.
 
-Commit the reviewed local baseline in each repository before cloning for tests. Start the wiki and validate the generated project as below. After verification, move the setup card to review and record the next concrete decision or task. Report the game path, wiki link, evidence and what is playable. Leave design open if the user requested setup only.
+Commit the reviewed baseline in the game and wiki, then run the private sync before cloning for tests. Start the wiki and validate the generated project as below. After verification, move the setup card to review and record the next concrete decision or task. Report the game path, wiki link, evidence and what is playable. Leave design open if the user requested setup only.
 
 ## Hand off the new game
 
-Finish Create with this step. Run `python "<skill>/scripts/project.py" handoff "<game>"` after updating the journal. Confirm the local wiki serves the expected game and board. Check the reported wiki identity and finish customization when both inputs are available. Use the returned absolute paths, current milestone, evidence, open card IDs, language and next decision. Keep unrelated chat history out of the handoff.
+Finish Create with this step. Run `python "<skill>/scripts/project.py" handoff "<game>"` after updating the journal and verifying the final private sync. Confirm the local wiki serves the expected game and board. Check the reported wiki identity and finish customization when both inputs are available. Use the returned absolute paths, current milestone, evidence, open card IDs, language and next decision. Keep unrelated chat history out of the handoff.
 
 In Codex Desktop, when the user has asked to open the new project chat, perform the handoff in the same turn.
 
