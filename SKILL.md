@@ -105,4 +105,4 @@ Work on a card in progress and inside your area. Keep assembly boundaries, `.met
 - What suits any game goes in this skill, in the guide of its topic. What suits one stays in that game. If two rules clash, the most recent one wins, and the user's own words count for more than an agent's conclusion. Write the reason when it is not obvious.
 - Keep this file no longer than it is. Replace instead of adding. One rule lives in one place, and the rest links to it.
 - A change to the generator or wiki goes with both language templates and its tests: `python scripts/test_journal.py` and the other `scripts/test_*.py`. Changes reach future games. Existing ones are migrated only when asked.
-- This repository may be public. No names, addresses, machine paths, game names, private quotes or captures. Search the outgoing commits before pushing.
+- This repository may be public. No names, addresses, machine paths, game names, private quotes or captures. Commit each new rule the same day. Search the outgoing commits before pushing, and push once the user has agreed to publish them.
