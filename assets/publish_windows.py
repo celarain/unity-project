@@ -85,7 +85,7 @@ def verify(folder, name, card, latest=None):
     return info
 
 
-def archive_player(folder, name, card, rev, player, package):
+def archive_player(folder, name, card, rev, player, package, version=None):
     """Stage next to the destination. Never overwrite another numbered delivery."""
     filename = package_name(name, rev)
     check(player.is_dir() and not folder.is_relative_to(player), "Invalid player directory")
@@ -111,6 +111,8 @@ def archive_player(folder, name, card, rev, player, package):
             shutil.copy2(package, archive)
         with archive.open("rb") as stream:
             info = dict(number=number(card), revision=rev, sha256=digest(stream))
+        if version:
+            info["version"] = version
         write(stage/"BUILD.json", info)
         verify(stage, name, card)
         if folder.exists():
@@ -180,7 +182,7 @@ def promote(folder, name, card, wiki):
     print(f"Latest: {latest/name}.exe (from {folder})")
 
 
-def publish(game, card, rev=None, player=None, package=None, no_latest=False, verify_only=False):
+def publish(game, card, rev=None, player=None, package=None, no_latest=False, verify_only=False, version=None):
     wiki = game.with_name(game.name+"-wiki")
     config = read(wiki/"config.json")
     name = config["name"]
@@ -200,7 +202,7 @@ def publish(game, card, rev=None, player=None, package=None, no_latest=False, ve
     lock.mkdir()
     try:
         if player is not None:
-            archive_player(folder, name, card, rev, player.resolve(), package)
+            archive_player(folder, name, card, rev, player.resolve(), package, version)
         print(f"Build: {folder/(name+'.exe')}")
         if no_latest:
             print("Latest: skipped (--no-latest)")

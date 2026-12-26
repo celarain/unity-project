@@ -201,13 +201,6 @@ def downloads(wiki, data, config, clip):
 
 def deliveries(game, wiki, data, config, clip):
     run(game, sys.executable, "-B", "Tools/batch/test_publish.py")
-    build = game/"Tools/batch/build_windows.ps1"
-    assert "__NAME__" not in build.read_text("utf8") and "__SLUG__" not in build.read_text("utf8")
-    if sys.platform == "win32":
-        run(game, "powershell.exe", "-NoProfile", "-Command",
-            "$err=$null;[System.Management.Automation.Language.Parser]::ParseFile("
-            "(Get-Item Tools/batch/build_windows.ps1).FullName,[ref]$null,[ref]$err)|Out-Null;"
-            "if($err){throw $err[0]}")
     publisher = [sys.executable, "-B", "Tools/batch/publish_windows.py"]
     revision = "1234abcd"
     name = config["name"]
@@ -217,8 +210,7 @@ def deliveries(game, wiki, data, config, clip):
         path.write_bytes(b"fixture")
     run(game, *publisher, "--card", "35", "--player", src, "--revision", revision)
     run(game, *publisher, "--verify", "0035")
-    if sys.platform == "win32":
-        run(game, "powershell.exe", "-NoProfile", "-File", build, "-LatestOnly", "35")
+    run(game, *publisher, "--latest-only", "35")
     win = json.loads(run(game.parent, sys.executable, GEN, "handoff", game))["windows"]
     assert win["number"] == "0035" and win["revision"] == revision
     assert Path(win["player"]) == data/"Builds/latest"/(name+".exe")

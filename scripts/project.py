@@ -146,11 +146,7 @@ def create(args):
     subprocess.run([sys.executable,"tools/card.py","new","--lane","motor","--state","doing",
                     "--title",title,"--quote",args.brief],cwd=wiki,check=True)
     unity(game,slug,name)
-    write(game/"Tools/batch/check.ps1",(ASSETS/"check.ps1").read_text("utf8").replace("__SLUG__",slug))
-    for tool in ("build_windows.ps1", "publish_windows.py", "test_publish.py"):
-        text = (ASSETS/tool).read_text("utf8").replace("__SLUG__", slug).replace("__NAME__", name)
-        write(game/"Tools/batch"/tool, text)
-    for tool in ("storage.py", "storage.json", "test_storage.py"):
+    for tool in ("publish_windows.py", "test_publish.py", "playtest.json", "storage.py", "storage.json", "test_storage.py"):
         write(game/"Tools/batch"/tool, (ASSETS/tool).read_text("utf8"))
     subprocess.run([sys.executable,"tools/wiki_server.py","--build"],cwd=wiki,check=True)
     handoff(game)

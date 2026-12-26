@@ -1,0 +1,9 @@
+{
+  "args": ["-saves", "{saves}", "-mute", "-fps", "60"],
+  "steps": [
+    {"name": "new game", "args": ["-playtest", "new"]},
+    {"name": "continue", "args": ["-playtest", "continue"]},
+    {"name": "save from the previous version", "args": ["-playtest", "continue"], "saves": "previous"}
+  ],
+  "deck": null
+}
