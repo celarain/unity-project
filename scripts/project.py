@@ -16,9 +16,10 @@ ASSETS = Path(__file__).resolve().parents[1] / "assets"
 SYSTEMS = {
     "Core": [], "Sim": ["Core"], "Bot": ["Sim"], "Net": ["Core"],
     "Net.Transports": ["Net"], "Camera": ["Core"], "Interaction": ["Sim"],
-    "Rendering": ["Sim"], "Text": [], "Audio": ["Core"], "UI": ["Text"],
-    "Flow": ["Sim"], "Game": ["Sim", "Flow", "UI", "Rendering", "Interaction"]
+    "Rendering": ["Core", "Sim"], "Text": [], "Audio": ["Core"], "UI": ["Core", "Text"],
+    "Flow": ["Sim"], "Game": ["Core", "Sim", "Text", "Audio", "Flow", "UI", "Rendering", "Interaction"]
 }
+PACKAGES = {s: ["UnityEngine.UI", "Unity.InputSystem"] for s in ("UI", "Game")}
 
 
 def write(path, text):
@@ -67,11 +68,11 @@ def unity(game, slug, name):
     for system, refs in SYSTEMS.items():
         asm = name + "." + system
         dump(code / "Runtime" / system / (asm + ".asmdef"), {
-            "name": asm, "rootNamespace": asm, "references": [name+"."+r for r in refs],
+            "name": asm, "rootNamespace": asm, "references": [name+"."+r for r in refs] + PACKAGES.get(system, []),
             "noEngineReferences": system in ("Core", "Sim", "Bot", "Net")})
     tests = code / "Tests/EditMode"
     dump(tests / (name+".Tests.asmdef"), {"name": name+".Tests", "includePlatforms":["Editor"],
-         "references":["UnityEngine.TestRunner","UnityEditor.TestRunner"],
+         "references":["UnityEngine.TestRunner","UnityEditor.TestRunner",*(name+"."+s for s in SYSTEMS)],
          "overrideReferences":True,"precompiledReferences":["nunit.framework.dll"],
          "autoReferenced":False,"defineConstraints":["UNITY_INCLUDE_TESTS"]})
     write(tests / "LayoutTests.cs", (ASSETS / "LayoutTests.cs").read_text().replace("__NS__", name))
