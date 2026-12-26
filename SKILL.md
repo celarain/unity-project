@@ -39,7 +39,8 @@ Read the matching guide **before** starting. Each one fits on a page or two. Age
 6. **Ask before** spending money, publishing, writing in public or deleting what you did not create. A yes covers only what it names.
 7. **Say what is true:** what was tried, what was not and what failed.
 8. **Never edit the main game folder or run Unity in it.** Each card has its worktree and Unity runs in a clone, with a turn. Commit by path.
-9. What the user says today replaces what was written before. Correct the old text the same day, in the right place: this skill if it suits any game, the game's documents if not.
+9. **The wiki of the game stays open** beside the chat while it is being worked on. Open it at the start, and again if it closes with a restart. How: [wiki.md](references/wiki.md).
+10. What the user says today replaces what was written before. Correct the old text the same day, in the right place: this skill if it suits any game, the game's documents if not.
 
 ## What every game has
 

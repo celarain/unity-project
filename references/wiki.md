@@ -13,6 +13,8 @@ As soon as a game has both an idea and approved concept art, give the wiki its i
 
 ## Serve it
 
+**The wiki is open whenever a game is being worked on.** When a session starts or resumes work on a game, serve its wiki and show it beside the chat, without waiting to be asked, and open it again if the app restarts or the page is lost. A quick question does not need it. In Claude Code it is the `wiki` entry of `.claude/launch.json` in the browser pane.
+
 Reuse the server if it is running and its title and board match the game. Otherwise run `python tools/wiki_server.py PORT` from the wiki, hidden and only on loopback. If another service has the port, choose a free one and update the settings and documents. Keep Home, Journal, Project, Proposals and Rules as separate sections, with proposals in `docs/Proposals` and rules in `docs/Rules`.
 
 ## The card tool
