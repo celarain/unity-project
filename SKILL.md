@@ -73,7 +73,7 @@ python "<skill>/scripts/project.py" create park --root "<parent>" --brief "<orig
 
 Add `--language es` when the user asks for Spanish or the wikis of their other games are in Spanish. The default is English. An existing project keeps its language. If there is already an idea and concept art, add `--concept` and `--tagline`, as in [wiki.md](references/wiki.md).
 
-It creates the game, the wiki, the local data folder, the editor queue, two starter scenes, assemblies, layout tests and card 0001. It never overwrites an existing folder. Then:
+It creates the game, the wiki, the local data folder, the editor queue, two starter scenes, assemblies, short tests and card 0001. The game already opens on a menu with its version, options, pause, both languages, the frame limit, Steam Deck detection and the `-playtest` of the deliveries. Every text is written with `Say`, every option is a line in `Options` and a row in `OptionsPage`, and `Menu` is where the game puts its own look. Once there are saves, connect them to `Playtest`. It never overwrites an existing folder. Then:
 
 1. Check paths and namespace. Fill in Vision, ShipBoard, Status, Open_Questions, Decisions and Proposals from the brief. Adjust the ownership map. Bring nothing from another game: neither content, credentials, history nor art.
 2. Commit the baseline by path in both repositories and run the private sync, before cloning for tests.
