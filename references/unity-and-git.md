@@ -8,7 +8,7 @@ Read this before opening Unity, creating a worktree, merging a card or running a
 | --- | --- |
 | `<game>` | `main`, and the folder the user opens. No agent edits in it or runs Unity in it. |
 | `_worktrees/<slug>/vNNNN` | One per card, branch `card/NNNN` from `main`. No Unity Library, so it costs almost nothing. |
-| `_worktrees/<slug>-N` | A Unity clone, with its Library warm. Two or three, reused forever. Another clone means a full import and many gigabytes. |
+| `_worktrees/<slug>-N` | A Unity clone, with its Library warm. One for most games, two or three while several agents work. Reuse them: a new one means a full import and many gigabytes. |
 
 - Commit by path, never with `git add -A`: other people's half-done files may be there. Start the message with the card number.
 - Integrate with `git rebase main` on the card's branch and then `git -C <game> merge --ff-only card/NNNN`. No force and no merge commits, so `main` always reads in order.

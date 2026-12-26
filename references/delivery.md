@@ -1,35 +1,62 @@
-# Windows builds and wiki evidence
+# Versions and delivery
 
-## Deliver a playable version
+Read this before making a build, handing it over or touching the format of the saves.
 
-1. Read the local project rules, package tool and wiki config. Use the existing build depot. For a generated project, the depot is the local `<slug>-data/Builds/` directory. Resolve the name from `config.json` and the revision from the tested clone. Keep the previous working version until its replacement passes.
-2. Reserve an editor turn. From the game run `Tools/batch/build_windows.ps1 -Card 42` against a synchronized clone. Use the delivery card number. The release includes the full runtime and the notices, instructions and credits supplied under `Tools/batch/player/`. Keep a tagged project’s own packager when it already packages and tests these files.
-3. The publisher verifies the player against the ZIP and stores the complete runnable archive in `Builds/0042/`. The user always launches `Builds/latest/<Name>.exe`. Check the absolute origin recorded in `latest/FROM.txt` and run `python Tools/batch/publish_windows.py --verify 42`. Use `-NoLatest` for experiments and development. On a locked or failed promotion, report exit 3 and the numbered build, then retry with `Tools/batch/build_windows.ps1 -LatestOnly 42` when the game is closed. Follow [retention and restore](storage.md) for previous deliveries. Keep every verified ZIP and its metadata. Never force-close the user’s game.
-4. The publisher sets `number` (four digits), `revision` and ZIP `sha256` in the wiki’s `windows.json`, preserving an attached `clip`. Test the extracted game with an isolated save. Verify the served `/builds/<Name>-<revision>-Windows.zip` against its digest. Existing project routes and manifests without a number remain supported. Give the player the fixed executable path, numbered directory, verified download, and tested revision.
-5. Copy evidence to the journal. Once all dependent work is done, check the card, images and reports, then run `python tools/clean_captures.py 42` for a preview and `python tools/clean_captures.py --apply 42` from the wiki to remove the finished folder. Use specific card numbers only. Alternatively add `--clean` to a final review submission. Review and close run the same checks and then only empty media, compiled output and game copies (`--lighten`). Keep unresolved folders and active tests. Store reusable fixtures and user originals outside Captures. After cleanup verify the journal, media, archive, download and handoff again.
+## The version number
 
-## Review a card
+- **Small, in the main menu**, in the language of the game (`Version 0.0042`), only on the main page. Readable at 1280×800 with the largest text, and covering nothing.
+- **Four decimals that rise with every build handed over.** A build that only fixes adds 0.0001. One that brings something new adds 0.0010, in normal addition: ten of these make 0.0100. No letters, dates or commit names. A number is never used twice, not even one from a withdrawn build.
+- The build script raises it. Whoever builds only says whether it is a fix or something new. The game, `BUILD.json`, the journal and the message to the user show the same number, because it is how they know what they are playing.
+- Read it from `Application.version` or from `BUILD.json` beside the executable, and show nothing when there is none. A game that already counts keeps counting from where it is.
 
-Use the wiki's own CLI from the wiki root. Check its help when working on an older project.
+## One final test per delivery
 
-- For visual changes show a representative screenshot from the current revision first, with a specific caption. Keep the original reference separate. Use the card number and a clear caption for each additional view. For technical checks attach the report and explain the result and limits.
-- Use `--front` to lead with new evidence. Repeat `--proof` and `--caption` in matching order. Reuse an existing wiki-owned `img/…` path for identical content. Use `attach` for context on an existing review and `move N review` with fresh evidence for another review.
-- Confirm the cover precedes the notes in the diary and detail page. Verify board previews, filters, quick view, theme, search, thumbnails, zoom, keyboard navigation, audio and video. Link the optional gallery only when its page exists. Adapt the banner, palette and typography to the current game. Preserve readable layouts on narrow screens.
-- Viewing, acceptance and closing are separate. Match pasted numbers and titles before recording `seen`. Check the pending count and Archive after the open tabs refresh. Preserve local selections on other cards. Leave incomplete work open and record the next concrete check.
+While a game is in development, **nobody tests on the way**. Write everything, compile, make the build and test that build once. Then hand it over. Test batches, measurements, screenshots for approval and videos at every step are what makes work slow. The full suite runs only before [publishing](publishing.md) or when the user asks.
 
-## Optional gallery and theme
+The final test is done by whoever builds, on the executable, with a separate save folder. It takes a few minutes:
 
-Use `docs/Galeria.md` in Spanish or `docs/Gallery.md` in English. The generated wiki adds its gallery link when the page exists. The cover, MP4 and ZIP links work independently. For a photo grid, use the existing journal viewer with an attached image's real filename.
+1. It opens, and the menu shows the number about to be given.
+2. A new game starts, saves, closes and continues from there.
+3. A save from the previous version opens.
+4. It plays for a moment where the change is, without errors in the log.
 
-```html
-<div class="frames gallery-grid">
-  <figure>
-    <a class="frame" href="/img/FILE.png" data-label="Caption">
-      <img loading="lazy" src="/img/FILE.png" alt="Caption">
-    </a>
-    <figcaption>Caption</figcaption>
-  </figure>
-</div>
+If something fails, fix that and hand over. Anything minor that turns up goes to the queue. Keep a card's note honest about what nobody has tried.
+
+If the build script runs the project's tests and they grow past two minutes, give it the short set and keep the rest for publishing.
+
+## From a commit to the user
+
+1. Join the finished branches in `main`. One person joins and builds, in one pass.
+2. Reserve a turn and build in a synchronized clone, **into a new folder**. Never write over the copy the user has, which may be open.
+3. Run the final test on it.
+4. Promote it to the fixed path the user always opens. If any step fails, what they had stays in place.
+5. Put it on the Deck, following [steam-deck.md](steam-deck.md).
+6. Move the cards to review in that same step, and tell the user the number and what they can try, in two lines.
+
+**Install the moment the test is green.** Do not hold a good build for photos, a video or the next change. Copies for trying something out live apart, with their own save folder and another name, and are never promoted.
+
+## Saves
+
+- The user's saves and settings are never touched, moved or deleted, not even to test. Copy them somewhere else and work with the copy.
+- Every save carries a format number, and each change of format brings the step that converts the previous one. Keep one real save per old version as a frozen test file.
+- Write the new file beside the old one, then swap, and keep the previous one as a copy. A cut halfway must leave a good file.
+- A save from a newer version is not opened or overwritten. Say so on the screen.
+- On Windows, a program started from an agent's session may see a private copy of the registry and app folders. Check the user's real settings from a normal terminal before restoring anything.
+
+## The tools of a generated project
+
+From the game folder, with an editor turn:
+
+```powershell
+powershell -NoProfile -File Tools/batch/build_windows.ps1 -Card 42            # build, archive, update latest
+powershell -NoProfile -File Tools/batch/build_windows.ps1 -Card 42 -NoLatest  # a copy for trying something
+powershell -NoProfile -File Tools/batch/build_windows.ps1 -LatestOnly 42      # retry when the game was open
+python Tools/batch/publish_windows.py --verify 42
 ```
 
-Apply `tools/identity.py` as soon as the idea and concept are ready. Adjust the banner focus using `--focus` and refine the game's own theme in `tools/wiki.css`. Match the light and dark accents to the game and check both at desktop and mobile widths. Keep other games' names, images and assets out of the starter.
+- `../<slug>-data/Builds/0042/` keeps the executable with its files, the ZIP and `BUILD.json`. `Builds/latest/<Name>.exe` is the fixed path for the user, and `latest/FROM.txt` says where it comes from. Logs go to `Logs/`.
+- Exit code 3 means that the build is good and `latest` was in use. Report it and retry later. Never close the user's game.
+- Notices, credits and instructions in `Tools/batch/player/` travel with every build.
+- The publisher writes `number`, `revision` and `sha256` in the wiki's `windows.json` and keeps an attached `clip`. The wiki serves `/builds/<Name>-<revision>-Windows.zip`. Older manifests without a number still work.
+- Older games keep their own build script. Check how it packages and what it calls `latest` before changing it.
+- Which builds to keep and how to restore one is in [storage.md](storage.md).
