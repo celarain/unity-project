@@ -8,6 +8,7 @@ Read this before creating a clone or a large folder, when closing cards and when
 - `Captures` is for things that will be thrown away. The wiki keeps its own copy of what matters. **Attach the evidence before moving the card**, because moving it to review or closed empties the images, video, sound and builds of that folder at once. Scripts, texts and saves stay.
 - Never more than 15 GB in `Captures`. Do not wait for the disk to fill. Shared folders without a card are emptied by hand after a few hours.
 - `NO-VACIAR.txt` inside a folder keeps it whole. Use it for originals from the user, clips waiting for an answer and what a test still needs, and remove it afterwards.
+- A script that others depend on, such as the one that builds or hands out turns, moves from Captures to the game's `Tools/` and into Git as soon as it is used twice.
 - Whoever makes a test copy of the game deletes the previous one of theirs. A clone, download or model that is no longer used is removed by whoever brought it.
 - Builds, archives, logs, raw captures and bought packs never go to Git.
 - Never delete what you did not create without looking at what it is. Saves, originals and other people's changes are never deleted to make space.

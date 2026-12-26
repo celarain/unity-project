@@ -9,7 +9,7 @@ Read this when designing any screen or control, and before a build goes to the D
 - **Everything can be done without a cursor**, from the main menu to the last screen, including closing the game. A cursor moved with the stick is not enough.
 - 60 frames by default in light games and 45 in heavy ones, with 45, 60 and 90 to choose from. On a still screen 30, and 10 when the game is not in front. It is battery and heat. A connected match never rests: the others would wait.
 - Detect the Deck, but keep each default as a default. If the player chose something, that wins.
-- The game closes properly, and pausing or suspending never loses progress.
+- The game closes properly, and pausing or suspending never loses progress. Under Proton, Unity may crash while closing even with everything saved. Save first, and then end the process directly.
 
 ## Controller
 
