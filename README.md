@@ -44,7 +44,7 @@ one beam and two ships approaching the rocks. Set up the project
 and suggest three ways to make the first 30 seconds interesting.
 ```
 
-The starter opens on a plain main menu with its version, options and pause, in English and Spanish, with mouse, keyboard or controller. It limits the frame rate to your monitor and recognizes a Steam Deck. It also brings assembly boundaries and short EditMode tests. The lighthouse is your first design brief. Gameplay comes next, after you choose what to try.
+The starter opens on a plain main menu with its version, options and pause, in English and Spanish, with mouse, keyboard or controller. It saves and continues, shows the buttons of the controller in your hands and lets the player change keys and buttons. It limits the frame rate to your monitor and recognizes a Steam Deck. It also brings assembly boundaries and short EditMode tests. The lighthouse is your first design brief. Gameplay comes next, after you choose what to try.
 
 ## Continue in the new project
 

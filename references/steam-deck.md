@@ -15,10 +15,12 @@ Read this when designing any screen or control, and before a build goes to the D
 
 - Every menu works with **mouse, keyboard, stick and directional pad**, all four in the same places. The current choice is obvious at a glance, and does not depend on colour alone.
 - Moving goes to what is in that direction on the screen. On opening a screen something useful is already selected, and on going back the previous choice is still there.
-- Bottom button accepts, right button goes back, always. Use physical position, so it is the same on Xbox, PlayStation and Nintendo.
+- Bottom button accepts, right button goes back, always. Use physical position, so it is the same on Xbox, PlayStation and Nintendo. Unity's default menu actions do not: on a Nintendo controller they accept with the right one.
 - The prompts follow the last device touched and change at once. Draw the buttons of that controller.
 - A button shows only when it does something there. The same action keeps the same button on every screen.
-- Keys and buttons can be changed. Offer an alternative to holding a button.
+- Keys and buttons can be changed. Accept, back, pause and moving through menus stay fixed, so nobody is left without them. Offer an alternative to holding a button.
+- Under Steam any controller may present itself as an Xbox one. Let the player choose the drawings as well.
+- New games bring all this in `Controls`, `Glyph`, `Hints` and `ControlsPage`.
 - Unplugging the controller pauses the game. Reconnecting does not produce a ghost press.
 - A simulated controller is good for tests, and says nothing about comfort. Write "not tried with a real one" until someone has.
 
