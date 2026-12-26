@@ -100,7 +100,7 @@ Run `python scripts/project.py storage "<game>"` from this skill for a read-only
 
 Run `Tools/batch/build_windows.ps1 -Card 42 -Slot 2` in a reserved editor turn. Each release keeps a complete playable archive in `Builds/0042/` and refreshes the stable executable in `Builds/latest/`. Open that same path after every update. The wiki serves the verified ZIP from the numbered folder. Use `-NoLatest` for test builds. If the game was running, close it and run `Tools/batch/build_windows.ps1 -LatestOnly 42`.
 
-When the task is finished and its evidence is available in the journal, run `python tools/clean_captures.py --apply 42` in the wiki to remove only that task’s temporary folder. Omit `--apply` for a preview.
+When the task is finished and its evidence is available in the journal, run `python tools/clean_captures.py --apply 42` in the wiki to remove only that task’s temporary folder. Omit `--apply` for a preview. Moving a card to review or closing it empties its media, compiled output and game copies, and keeps scripts, text and saves.
 
 <details>
 <summary><strong>Run the generator directly from PowerShell</strong></summary>

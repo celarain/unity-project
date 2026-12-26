@@ -14,7 +14,7 @@ LANES = "ceo motor sim red gameplay arte historia audio qa diario".split()
 
 
 MEDIA = (".png",".jpg",".webp",".jpeg")
-PROOFS = MEDIA + (".xml",".txt",".pdf",".wav",".mp4")
+PROOFS = MEDIA + (".xml",".txt",".pdf",".wav",".mp3",".mp4")
 
 
 def attachments(c, args):
@@ -157,6 +157,13 @@ if __name__=="__main__":
             lock.unlink()
         from wiki_server import build
         build()
-        if args.cmd == "move" and (args.state == "closed" or args.clean):
+        if args.cmd == "move" and args.clean:
             from clean_captures import clean
             clean([args.id], apply=True)
+        elif args.cmd == "move" and args.state in ("review", "closed"):
+            # The journal already owns the evidence. A failed cleanup never undoes the move.
+            try:
+                from clean_captures import clean
+                clean([args.id], apply=True, lighten=True)
+            except Exception as error:
+                print(f"Captures/{args.id:04d} not emptied: {error}")
