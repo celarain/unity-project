@@ -14,7 +14,7 @@ namespace __NAME__.Core
     {
         public const string FullScreen = "full_screen", Width = "width", Height = "height", Quality = "quality",
             Frames = "frames", TextSize = "text_size", Volume = "volume", Music = "music", Effects = "effects",
-            Shake = "shake", Flashes = "flashes", Language = "language";
+            Shake = "shake", Flashes = "flashes", Language = "language", Buttons = "buttons";
 
         /// <summary>The ones in use. Read from anywhere: Options.Now[Options.Shake].</summary>
         public static Options Now = new Options();
@@ -33,6 +33,7 @@ namespace __NAME__.Core
             { Shake, (100, 0, 100) },
             { Flashes, (1, 0, 1) },
             { Language, (1, 0, 1) },        // Text.Language
+            { Buttons, (0, 0, 4) },         // 0: those of the controller in use
         };
 
         private readonly SortedDictionary<string, int> _chosen = new SortedDictionary<string, int>(StringComparer.Ordinal);
@@ -46,6 +47,9 @@ namespace __NAME__.Core
             }
             set => _chosen[name] = value;
         }
+
+        /// <summary>One that belongs to another part of the game, such as each of the controls.</summary>
+        public void Add(string name, int normal, int least, int most) => _table[name] = (normal, least, most);
 
         /// <summary>The default for this machine.</summary>
         public void Suggest(string name, int value) => _table[name] = (value, _table[name].least, _table[name].most);

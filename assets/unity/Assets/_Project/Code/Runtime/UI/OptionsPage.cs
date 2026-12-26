@@ -15,7 +15,7 @@ namespace __NAME__.UI
     /// <summary>The rows of the options. Each change is told by its name and applied at once.</summary>
     public static class OptionsPage
     {
-        public static List<MenuItem> Rows(Options options, Machine machine, Action<string> changed, Action back)
+        public static List<MenuItem> Rows(Options options, Machine machine, Action<string> changed, Action controls, Action back)
         {
             var rows = new List<MenuItem>();
 
@@ -32,6 +32,7 @@ namespace __NAME__.UI
             int Size() => ScreenSizes.Find(Sizes(), options[Options.Width], options[Options.Height]);
             string OnOff(string option) => options[option] == 1 ? new Say("Sí", "On") : new Say("No", "Off");
 
+            rows.Add(new MenuItem(new Say("Controles", "Controls"), controls));
             // The Deck is always in full screen, at its own size.
             if (!machine.Deck)
             {

@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using __NAME__.Interaction;
 using Label = UnityEngine.UI.Text;
 
 namespace __NAME__.UI
@@ -13,12 +14,22 @@ namespace __NAME__.UI
         public MenuItem Item;
         public Menu Menu;
         public Label Name, Value, Mark;
+        public Glyph Key, Button;
 
-        public void Refresh(int size)
+        public void Refresh(int size, float scale)
         {
             Name.text = Item.Name;
             Name.fontSize = size;
             Mark.fontSize = size;
+            if (Item.Code != null)
+            {
+                // The ones of the device in use stand out: they are the ones that would change.
+                bool pad = Controls.Last >= Device.Xbox;
+                float high = Mathf.Round(size * 1.35f);
+                Key.Show(Device.Keys, Item.Code(false), high, scale, pad);
+                Button.Show(Controls.PadKind, Item.Code(true), high, scale, !pad);
+            }
+
             if (Value == null) return;
             Value.text = "‹   " + Item.Value() + "   ›";
             Value.fontSize = size;
@@ -27,7 +38,8 @@ namespace __NAME__.UI
         // The marker says which one it is without depending on the colour.
         public override void OnSelect(BaseEventData e) { base.OnSelect(e); Mark.enabled = true; }
         public override void OnDeselect(BaseEventData e) { base.OnDeselect(e); Mark.enabled = false; }
-        public override void OnPointerEnter(PointerEventData e) { base.OnPointerEnter(e); Select(); }
+        // A row that appears under a still mouse is not chosen by it.
+        public override void OnPointerEnter(PointerEventData e) { base.OnPointerEnter(e); if (e.IsPointerMoving()) Select(); }
 
         public override void OnMove(AxisEventData e)
         {
@@ -62,15 +74,18 @@ namespace __NAME__.UI
         }
     }
 
-    /// <summary>Something to press, or a value to change.</summary>
+    /// <summary>Something to press, a value to change, or an action with its key and its button.</summary>
     public sealed class MenuItem
     {
         public readonly __NAME__.Text.Say Name;
         public readonly Action Press;
         public readonly Func<string> Value;
         public readonly Action<int> Step;
+        /// <summary>The key, or the button when told true.</summary>
+        public readonly Func<bool, int> Code;
 
         public MenuItem(__NAME__.Text.Say name, Action press) { Name = name; Press = press; }
+        public MenuItem(__NAME__.Text.Say name, Func<bool, int> code, Action press) { Name = name; Code = code; Press = press; }
         public MenuItem(__NAME__.Text.Say name, Func<string> value, Action<int> step) { Name = name; Value = value; Step = step; }
     }
 }

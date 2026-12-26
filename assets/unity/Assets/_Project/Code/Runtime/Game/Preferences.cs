@@ -3,6 +3,7 @@ using System.IO;
 using UnityEngine;
 using __NAME__.Audio;
 using __NAME__.Core;
+using __NAME__.Interaction;
 using __NAME__.Text;
 using __NAME__.UI;
 
@@ -36,6 +37,7 @@ namespace __NAME__.Game
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Debug.LogWarning("Options not read: " + e.Message); }
 
             Options.Now = Options;
+            Controls.Load(Options, Machine.Deck);
             Say.Now = (Language)Options[Options.Language];
             _menu.TextSize = Options[Options.TextSize];
             Quality();

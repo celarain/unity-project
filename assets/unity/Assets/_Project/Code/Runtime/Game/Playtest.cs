@@ -1,6 +1,5 @@
 using System;
 using System.Collections;
-using System.IO;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using __NAME__.Core;
@@ -9,14 +8,10 @@ namespace __NAME__.Game
 {
     /// <summary>
     /// The final test of a delivery: "-playtest new" or "-playtest continue", always with "-saves folder". Starts or
-    /// continues, plays a moment, saves and closes with 0, or with 1 if anything goes wrong.
-    /// The starter has nothing to save yet, so it keeps a mark of its own. Once the game has saves, change Begin and Save
-    /// to use them, or this proves nothing about them.
+    /// continues, plays a moment, saves, checks that the save went on and closes with 0, or with 1 if anything goes wrong.
     /// </summary>
     public sealed class Playtest : MonoBehaviour
     {
-        private const string Mark = "playtest 1";
-        private static string SavePath => Path.Combine(Launch.Folder, "playtest.txt");
         private bool _done;
 
         private void Awake()
@@ -29,22 +24,17 @@ namespace __NAME__.Game
         private IEnumerator Start()
         {
             if (!Launch.OwnFolder) { End(1, "needs -saves"); yield break; }
+            var app = GetComponent<App>();
             yield return new WaitForSecondsRealtime(1);
-            if (!Begin(Launch.Playtest == "new")) { End(1, "nothing to continue"); yield break; }
+            var data = new SaveData();
+            if (Launch.Playtest != "new" && app.Saved(out data) != SaveState.Good) { End(1, "nothing to continue"); yield break; }
+            float before = data.seconds;
+            app.Play(data);
             yield return new WaitForSecondsRealtime(3);
             if (SceneManager.GetActiveScene().buildIndex != 1) { End(1, "the game did not start"); yield break; }
-            Save();
-            End(0, "done");
+            if (!app.Save() || app.Saved(out data) != SaveState.Good || data.seconds <= before) { End(1, "not saved"); yield break; }
+            End(0, $"done, from {before:0.0} s to {data.seconds:0.0} s");
         }
-
-        private static bool Begin(bool fresh)
-        {
-            if (!fresh && (!File.Exists(SavePath) || File.ReadAllText(SavePath) != Mark)) return false;
-            SceneManager.LoadScene(1);
-            return true;
-        }
-
-        private static void Save() => SafeFile.Write(SavePath, Mark);
 
         private void Watch(string message, string stack, LogType type)
         {
