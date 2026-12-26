@@ -42,7 +42,7 @@ python "<skill>/scripts/deliver.py" "<game>" main suite       # every EditMode t
 - Every save carries a format number, and each change of format brings the step that converts the previous one. Keep one real save per old version as a frozen test file.
 - Write the new file beside the old one, then swap, and keep the previous one as a copy. A cut halfway must leave a good file.
 - A save from a newer version is not opened or overwritten. Say so on the screen.
-- New games bring all this: `SaveData` is what is saved and how an old format is converted, and `Saves` is the file. It saves on pausing, on leaving, on losing the focus and every minute, because a Steam Deck goes to sleep without telling the game.
+- New games bring all this: `SaveData` is what is saved and how an old format is converted, and `Saves` is the file. It saves on pausing, on leaving, on losing the focus and every minute, because a Steam Deck may go to sleep without telling the game.
 - On Windows, a program started from an agent's session may see a private copy of the registry and app folders. Check the user's real settings from a normal terminal before restoring anything.
 
 ## What the delivery needs from a game
