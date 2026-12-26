@@ -52,9 +52,8 @@ def validate(source, tagline, focus):
     return source
 
 
-def apply(source, tagline, style, sky, accent, focus):
-    source = validate(source, tagline, focus)
-    suffix = source.suffix.lower()
+def own(source, prefix):
+    """Keep a wiki-owned copy of a local image in img/ and return it with its digest."""
     digest = sha256(source.read_bytes()).hexdigest()
     img = ROOT/"img"
     img.mkdir(exist_ok=True)
@@ -63,14 +62,41 @@ def apply(source, tagline, style, sky, accent, focus):
     if source.parent == img and re.fullmatch(r"[a-zA-Z0-9_-]+\.[a-zA-Z]+", source.name):
         owned = source
     else:
-        owned = img/("concept-"+digest[:20]+suffix)
+        owned = img/(prefix+"-"+digest[:20]+source.suffix.lower())
         if not owned.exists():
             shutil.copyfile(source, owned)
     if owned.resolve() != owned or sha256(owned.read_bytes()).hexdigest() != digest:
-        raise ValueError("Check the concept copy")
+        raise ValueError("Check the image copy")
+    return owned, digest
+
+
+def validate_icon(source):
+    """A square PNG of at least 32 px serves as favicon and as the masthead mark."""
+    source = source.resolve(strict=True)
+    with source.open("rb") as stream:
+        head = stream.read(24)
+    if source.suffix.lower() != ".png" or not head.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise ValueError("Provide the project icon as a local PNG")
+    width, height = int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
+    if width != height or width < 32:
+        raise ValueError("Use a square icon of at least 32 px")
+    return source
+
+
+def apply(source, tagline, style, sky, accent, focus, icon=None):
+    source = validate(source, tagline, focus)
+    owned, digest = own(source, "concept")
     base, highlight = palette(owned,digest)
     identity = dict(image="img/"+owned.name, tagline=tagline.strip(), style=style,
                     sky=sky or base, accent=accent or highlight, focus=focus, sha256=digest)
+    if icon:
+        mark, mark_digest = own(validate_icon(icon), "icon")
+        identity.update(icon="img/"+mark.name, icon_sha256=mark_digest)
+    elif (ROOT/"identity.json").is_file():
+        # Changing the cover or the colors keeps the icon already chosen.
+        previous = json.loads((ROOT/"identity.json").read_text("utf8"))
+        if previous.get("icon"):
+            identity.update(icon=previous["icon"], icon_sha256=previous.get("icon_sha256"))
     render(ROOT, identity)
     target = ROOT/"identity.json"
     temp = target.with_suffix(".tmp")
@@ -99,6 +125,14 @@ def render(root, obj):
 :root[data-theme=dark] {{ --soft:color-mix(in srgb,{accent} 15%,{sky}); --gold:{accent}; --link:color-mix(in srgb,{accent} 75%,white); }}
 .hero small {{ overflow-wrap:anywhere; }}
 """
+    icon = obj.get("icon")
+    if icon:
+        if not (re.fullmatch(r"img/[a-zA-Z0-9_-]+\.png", icon) and (root/icon).is_file()
+                and (root/icon).resolve()==root/icon):
+            raise ValueError("Missing or invalid icon")
+        if sha256((root/icon).read_bytes()).hexdigest() != obj.get("icon_sha256"):
+            raise ValueError("Icon image changed")
+        css += f".brand i {{ font-size:0; color:transparent; background:url(/{icon}) center / contain no-repeat; }}\n"
     return obj["tagline"], css
 
 
@@ -110,8 +144,9 @@ if __name__ == "__main__":
     p.add_argument("--focus", type=int, default=72)
     p.add_argument("--sky")
     p.add_argument("--accent")
+    p.add_argument("--icon", type=Path, help="Square PNG for the browser tab and the masthead mark")
     args = p.parse_args()
-    apply(args.concept, args.tagline, args.style, args.sky, args.accent, args.focus)
+    apply(args.concept, args.tagline, args.style, args.sky, args.accent, args.focus, args.icon)
     if (ROOT/"cards.json").is_file():
         from wiki_server import build
         build()

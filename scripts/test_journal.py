@@ -3,6 +3,7 @@ import base64
 import hashlib
 import json
 import runpy
+import struct
 import subprocess
 import sys
 import tempfile
@@ -29,6 +30,18 @@ MP4 = zlib.decompress(base64.b64decode(
     "GNnyb9B91PEWFvHVS3J1p7wvt1gRaWDIscJ8HuWgTzhV1g1rRXxBEBnCm8G7tzA7ujg5fD3lRT8efj19oj68ekMr"
     "HRFKzfYeErLJC1A5pO4wQ4HIy7G6nb96bYqL"
 ))
+
+
+def square_png(size):
+    """A plain red square PNG, the smallest valid project icon."""
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+    rows = b"".join(b"\x00" + b"\xc0\x2d\x22\xff" * size for _ in range(size))
+    header = struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
+
+
+ICON = square_png(32)
 
 
 def run(cwd, *args, ok=True):
@@ -97,6 +110,10 @@ def evidence(wiki, data):
     run(wiki, *CARD, "move", "1", "review", ok=False)
     run(wiki, *CARD, "attach", "1", "--proof", text)
     run(wiki, *CARD, "move", "1", "review", "--proof", image)
+    # The journal owns its copies, so the move empties the media and keeps the text.
+    assert text.is_file() and not image.exists() and not clip.exists()
+    image.write_bytes(PNG)
+    clip.write_bytes(MP4)
     review = json.loads((wiki / "cards.json").read_bytes())["cards"][0]
     assert [Path(rel).suffix for rel in review["proofs"]] == [".png", ".txt"]
     run(wiki, *CARD, "attach", "1", "--proof", clip, "--caption", "Video sample")
@@ -263,8 +280,21 @@ def check(root, lang):
         assert not (wiki/"identity.json").exists()
         run(wiki, sys.executable, "-B", "tools/identity.py", "--concept", concept,
             "--tagline", "A test world", "--style", "editorial")
+        assert "icon" not in json.loads((wiki/"identity.json").read_bytes())
+        mark = root/(slug+"-icon.png")
+        mark.write_bytes(PNG)
+        run(wiki, sys.executable, "-B", "tools/identity.py", "--concept", concept,
+            "--tagline", "A test world", "--icon", mark, ok=False)
+        mark.write_bytes(ICON)
+        run(wiki, sys.executable, "-B", "tools/identity.py", "--concept", concept,
+            "--tagline", "A test world", "--style", "editorial", "--icon", mark)
+        mark.unlink()
+        # A later change of cover or colors keeps the chosen icon.
+        run(wiki, sys.executable, "-B", "tools/identity.py", "--concept", concept,
+            "--tagline", "A test world", "--style", "editorial")
     concept.unlink()
     theme = json.loads((wiki/"identity.json").read_bytes())
+    assert ("icon" in theme) == (lang == "en")
     art = wiki/theme["image"]
     assert art.read_bytes() == PNG
     assert json.loads(run(root, sys.executable, GEN, "handoff", game))["identity"] == "ready"
@@ -282,6 +312,11 @@ def check(root, lang):
         get("/storage.html", 404)
         assert get("/"+theme["image"]) == PNG
         assert get("/"+theme["image"]+"?thumb=1")
+        if "icon" in theme:
+            assert f'<link rel="icon" type="image/png" href="/{theme["icon"]}">'.encode() in get("/")
+            assert theme["icon"].encode() in get("/wiki.css") and get("/"+theme["icon"]) == ICON
+        else:
+            assert b'rel="icon"' not in get("/")
     config = json.loads((wiki / "config.json").read_bytes())
     assert config["slug"] == slug and config["language"] == lang
     for repo in (game, wiki):
@@ -337,9 +372,18 @@ def check(root, lang):
     assert not staged.exists()
     old = data/"Captures/0001"
     old.mkdir(parents=True)
-    (old/"last.log").write_text("temporary", "utf8")
+    (old/"probe.py").write_text("print()", "utf8")
+    (old/"last.png").write_bytes(PNG)
+    kept = wiki/viewed["proofs"][0]
+    original = kept.read_bytes()
+    kept.write_bytes(b"damaged")
+    assert "not emptied" in run(wiki, *CARD, "move", "1", "closed")
+    assert (old/"last.png").is_file()
+    kept.write_bytes(original)
     run(wiki, *CARD, "move", "1", "closed")
-    assert not old.exists()
+    assert (old/"probe.py").is_file() and not (old/"last.png").exists()
+    (old/"probe.py").unlink()
+    old.rmdir()
     (data/"Captures").rmdir()
     closed = json.loads(journal.read_bytes())["cards"][0]
     assert closed["seen"] and closed["state"] == "closed" and closed["proofs"] == entry["proofs"]

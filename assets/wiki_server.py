@@ -129,7 +129,7 @@ def record(c, full=False):
             poster = f' poster="/{h(image)}"' if image else ""
             return (f'<div class="recording" id="film-{i}">{link(p,name)}'
                     f'<video controls playsinline preload="none"{poster} aria-label="{h(name)}" src="/{h(p)}"></video></div>')
-        if p.lower().endswith(".wav"):
+        if p.lower().endswith((".wav",".mp3")):
             return f'<div class="recording">{link(p,name)}<audio controls preload="none" aria-label="{h(name)}" src="/{h(p)}"></audio></div>'
         return link(p,name)
     files = "".join(report(i,p) for i,p in enumerate(files,1))
@@ -261,6 +261,8 @@ def render():
         source = path.read_text("utf-8-sig")
         md = markdown.Markdown(extensions=["tables","fenced_code","toc"])
         body = md.convert(re.sub(r"\.md(?=[#)])", ".html", source))
+        # Wide tables scroll sideways instead of breaking words.
+        body = body.replace("<table>", '<div class="table-wrap"><table>').replace("</table>", "</table></div>")
         heading = re.search(r"<h1[^>]*>(.*?)</h1>", body, re.S)
         title = plain(heading.group(1)) if heading else path.stem
         add(key, section, title, body, toc=md.toc if "<h2" in body else "")
@@ -269,9 +271,11 @@ def render():
     try:
         identity = json.loads(IDENTITY.read_text("utf8")) if IDENTITY.is_file() else {}
         tagline, identity_css = render_identity(ROOT, identity)
+        # render_identity has checked the icon path and digest.
+        favicon = f'<link rel="icon" type="image/png" href="/{h(identity["icon"])}">' if identity.get("icon") else ""
     except (OSError, KeyError, TypeError, ValueError):
         # A damaged theme must never make cards or build downloads inaccessible.
-        tagline, identity_css = "", ""
+        tagline, identity_css, favicon = "", "", ""
     cards = json.loads((ROOT/"cards.json").read_text("utf8"))["cards"]
     reviewed = [c for c in cards if archived_review(c)]
     visible = [c for c in cards if not archived_review(c)]
@@ -361,7 +365,7 @@ def render():
         crumb = f'<div class="crumb">{link(targets[section],section)} / {h(title)}</div>' if sidebar else ""
         page = f'''<!doctype html><html lang="{LANG}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{h(title)} · {NAME}</title><link rel="stylesheet" href="/wiki.css">
+<title>{h(title)} · {NAME}</title><link rel="stylesheet" href="/wiki.css">{favicon}
 <script src="/wiki.js" defer></script></head><body data-revision="{rev}" data-wiki="{store_key}" data-review="{encoded}">
 <header><div class="bar"><a href="/" class="brand"><i>✦</i>{NAME} <span> / Wiki</span></a>
 <button id="theme" aria-label="{tr("Toggle theme","Cambiar tema")}">◐</button>
@@ -441,7 +445,7 @@ class Wiki(BaseHTTPRequestHandler):
                 self.end_headers()
                 return
         self.send_response(206 if segment else 200)
-        self.send_header("Content-Type","video/mp4")
+        self.send_header("Content-Type",{".mp4":"video/mp4",".mp3":"audio/mpeg",".wav":"audio/wav",".ogg":"audio/ogg"}[path.suffix.lower()])
         self.send_header("Accept-Ranges","bytes")
         if segment:
             self.send_header("Content-Range",f"bytes {start}-{end}/{size}")
@@ -496,7 +500,7 @@ class Wiki(BaseHTTPRequestHandler):
         if key.startswith("img/"):
             path = (ROOT/key).resolve()
             if path.parent == ROOT/"img" and path == ROOT/key and path.is_file():
-                if path.suffix.lower()==".mp4":
+                if path.suffix.lower() in (".mp4",".mp3",".wav",".ogg"):
                     return self.video(path)
                 if picture(key) and urlsplit(self.path).query == "thumb=1":
                     content = thumbnail(str(path), path.stat().st_mtime_ns)
