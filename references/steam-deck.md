@@ -22,6 +22,13 @@ Read this when designing any screen or control, and before a build goes to the D
 - Unplugging the controller pauses the game. Reconnecting does not produce a ghost press.
 - A simulated controller is good for tests, and says nothing about comfort. Write "not tried with a real one" until someone has.
 
+## Fluid on it
+
+- **Processor and graphics card must work at the same time.** Unity on Windows prepares two frames ahead (`QualitySettings.maxQueuedFrames`). Under Proton the next one may not start until the previous one has been shown, so the processor waits with nothing to do. Look at `WaitForLastPresentationAndUpdateTime` in the player loop: if it takes long and raising the frame limit changes nothing, try 3, only on the Deck. In one game heavy scenes went from 38 to 44 frames per second. It adds up to one frame of delay to the controls, so try it with a real controller.
+- After that, look for the most expensive part of the main thread. Both share the same power, so saving on one also helps the other.
+- **Measure on the Deck itself** with a copy of the game in a folder of its own, with its own Proton prefix, copied saves and the user's options. Never next to the real saves. Start it with `systemd-run --user`: with `nohup` it dies when the connection closes. Do not query the Deck while it measures.
+- Before measuring, check that no game is open there. Afterwards, check that the saves are unchanged and remove the copies.
+
 ## Handing over
 
 - Standing yes for every game that is already playable with a controller: **each build goes to the Deck as well**, without asking each time. If a game is not ready for a controller, say what is missing instead of installing it. If the Deck is off or the game is open there, say so in one line and leave it for the next build. Never close a game for the user, and ask before restarting Steam.
