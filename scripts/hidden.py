@@ -55,6 +55,10 @@ def output():
 
 def run(args, cwd=None, seconds=1800, log=None, quiet=600, lane=None, stop=lambda: ""):
     """`log` is a file that must keep growing. `stop` says why everything must close now, if it must."""
+    why = stop()
+    if why:
+        print(f"Not opened: {why}", file=sys.stderr)
+        return STOPPED
     desktop = user.CreateDesktopW(DESKTOP, None, None, 0, 0x10000000, None)
     if not desktop:
         raise ctypes.WinError(ctypes.get_last_error())

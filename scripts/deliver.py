@@ -2,7 +2,8 @@
 
     python deliver.py <game> <commit> fix|feature     build, one final test, install, Steam Deck
     python deliver.py <game> <commit> suite           every EditMode test, before publishing
-    python deliver.py <game> --install 42             put a finished build in place, if the game was open
+    python deliver.py <game> --install 42             put a finished build in place, if the game was open, and send
+                                                      it to the Deck. Also later, if only the Deck was off
 
 A fix adds 0.0001 to the version and a feature 0.0010. What the user opens, `Builds/latest`, changes only
 after the final test passes. The game says how to test it in Tools/batch/playtest.json.
@@ -183,6 +184,21 @@ def registry(exe):
                     pass        # it has other keys inside
 
 
+@contextmanager
+def renamed(clone):
+    """Tests write in the folder that Unity names after the product, which is where the player's saves are."""
+    file = clone/"ProjectSettings/ProjectSettings.asset"
+    text = file.read_bytes() if file.is_file() else b""
+    name = re.search(rb"(?m)^  productName: ([^\r\n]+)", text)
+    if name:
+        file.write_bytes(text[:name.end()]+b"-tests"+text[name.end():])
+    try:
+        yield
+    finally:
+        if name:
+            file.write_bytes(file.read_bytes().replace(name[0]+b"-tests", name[0], 1))
+
+
 def settings(game, sha):
     file = "Tools/batch/playtest.json"
     check(git(game.folder, "ls-tree", "--name-only", sha, file), f"That commit has no {file}. See references/delivery.md")
@@ -195,10 +211,23 @@ def settings(game, sha):
 
 
 def playtest(game, how, number):
-    """The final test, on the finished build and with saves of its own."""
-    while turn.machine(game.root)["own"]:
-        print("Waiting: the user is playing this game or another one made here", flush=True)
-        time.sleep(60)
+    """The final test, on the finished build and with saves of its own. It gives way to the user's own game."""
+    for attempt in range(5):
+        while turn.machine(game.root)["own"]:
+            print("Waiting: the user is playing this game or another one made here", flush=True)
+            time.sleep(60)
+        if rehearse(game, how, number):
+            return
+        print("The user has opened a game made here. The test starts again when it is closed", flush=True)
+    raise Failed("Final test: interrupted five times. A program in `run` must open the game with -logFile")
+
+
+def rehearse(game, how, number):
+    """One whole pass. False when the user opened a game made here, which has nothing to do with the build."""
+    def stop():
+        seen.update(turn.machine(game.root))
+        return seen["game"] or seen["own"]
+    seen = {}
     exe = game.builds/f"{number:04d}"/(game.name+".exe")
     work, kept = game.data/"Playtest/run", game.data/"Playtest/saves"
     shutil.rmtree(work, ignore_errors=True)
@@ -222,9 +251,11 @@ def playtest(game, how, number):
             exe, "-logFile", log, "-screen-fullscreen", "0", "-screen-width", "1280", "-screen-height", "800",
             *[fill(a) for a in [*how.get("args", []), *step.get("args", [])]]]
         with registry(exe):
-            code = hidden.run(command, game.folder, step.get("seconds", 180), stop=game.stop)
-        if code == hidden.STOPPED:
+            code = hidden.run(command, game.folder, step.get("seconds", 180), stop=stop)
+        if code == hidden.STOPPED and seen["game"]:
             raise SystemExit(code)
+        if code == hidden.STOPPED and seen["own"]:
+            return False
         text = log.read_text("utf8", "replace") if log.is_file() else ""
         found = EXCEPTION.search(text)
         check(not found, f"Final test, {name}: {found and text[found.start():].strip().splitlines()[0][:200]}\nCheck {log}")
@@ -237,6 +268,7 @@ def playtest(game, how, number):
     if (work/"saves").is_dir():
         shutil.rmtree(kept, ignore_errors=True)
         shutil.copytree(work/"saves", kept)
+    return True
 
 
 def install(game, number):
@@ -264,26 +296,42 @@ def deck(game, how, number):
         return f"not sent: 'deck' is the folder of its saves there, such as ~/Games/saves, and not {place}"
     tool = load(script)
     host = tool.HOST_FILE.read_text().strip() if tool.HOST_FILE.is_file() else tool.PINNED
-    here, copy = f'"$HOME/{place[2:]}"', f'"$HOME/Games/save-copies/{game.slug}-before-{number:04d}"'
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    here, copy = f'"$HOME/{place[2:]}"', f'"$HOME/Games/save-copies/{game.slug}-before-{number:04d}-{stamp}"'
     # A copy without files is not a copy. The first time there is nothing to copy yet.
-    safe = (f'[ -e {here} ] || exit 0; mkdir -p "$HOME/Games/save-copies" && {{ [ -e {copy} ] || cp -a {here} {copy}; }} '
+    safe = (f'[ -e {here} ] || exit 0; mkdir -p "$HOME/Games/save-copies" && cp -a {here} {copy} '
             f'&& diff -r {here} {copy} && [ -n "$(find {copy} -type f -size +0 | head -1)" ]')
+    closed = f"pgrep -f '[{game.name[0]}]{game.name[1:]}\\.exe' >/dev/null; [ $? = 1 ]"
+
+    def there(command, seconds=60):
+        return not tool.ssh(host, command, capture_output=True, timeout=seconds).returncode
     try:
-        if tool.ssh(host, "true", capture_output=True, timeout=30).returncode:
-            return "not sent: it is off or out of reach"
-        if tool.ssh(host, safe, capture_output=True, timeout=300).returncode:
+        if not there("true", 30):
+            return f"not sent: it is off or out of reach. Later: --install {number}"
+        if not there(closed):
+            return f"not sent: the game is open there. Later: --install {number}"
+        if not there(safe, 300):
             return "not sent: its saves could not be copied first"
     except subprocess.TimeoutExpired:
-        return "not sent: it does not answer"
+        return f"not sent: it does not answer. Later: --install {number}"
     done = subprocess.run([sys.executable, "-B", str(script), game.slug, "--root", str(game.root), "--build",
                            str(game.builds/"latest"), "--apply"], capture_output=True, encoding="utf8", errors="replace")
-    return "sent" if not done.returncode else "not sent: "+(done.stderr or done.stdout).strip()[-300:]
+    if done.returncode:
+        return "not sent: "+(done.stderr or done.stdout).strip()[-300:]
+    try:
+        if not there(f"[ ! -e {copy} ] || diff -r {here} {copy}", 300):
+            return f"CHECK IT: its saves are not as they were. The copy is in {copy}"
+        if not there(f"grep -q '\"{number:04d}\"' \"$HOME/Games/{game.name}/BUILD.json\""):
+            return "CHECK IT: the version there is not the new one"
+    except subprocess.TimeoutExpired:
+        return "CHECK IT: sent, but it stopped answering before the last check"
+    return "sent. It has the new version and its saves are as they were"
 
 
 def suite(game, sha, wanted):
     stamp = f"{time.strftime('%Y%m%d-%H%M%S')}-{sha[:8]}"
     result, log = game.logs/f"suite-{stamp}.xml", game.logs/f"suite-{stamp}.log"
-    with turn.hold(game.folder, f"suite {sha[:8]}", wanted) as (clone, lane), synced(game, clone, sha):
+    with turn.hold(game.folder, f"suite {sha[:8]}", wanted) as (clone, lane), synced(game, clone, sha), renamed(clone):
         code = editor(game, clone, lane, log, "-runTests", "-testPlatform", "EditMode", "-testResults", result)
         check(result.is_file(), f"Unity ended with {code} and no results. Check {log}")
         run = xml.parse(result).getroot()
@@ -307,8 +355,20 @@ def deliver(game, sha, kind, wanted):
         (game.builds/f"{number:04d}").rename(failed/f"{number:04d}")
         print(f"0.{number:04d} is not installed. It is in {failed}", file=sys.stderr)
         raise
-    code = install(game, number)
+    return hand_over(game, number)
+
+
+def hand_over(game, number):
+    """In place on the PC and then on the Deck. Nothing is moved on the PC if it is already there."""
+    now = game.builds/"latest/BUILD.json"
+    info = json.loads((game.builds/f"{number:04d}/BUILD.json").read_text("utf-8-sig"))
+    there = now.is_file() and json.loads(now.read_text("utf-8-sig")) == info
+    code = 0 if there else install(game, number)
     if not code:
+        try:
+            how = settings(game, info["revision"])
+        except Failed:
+            how = {}
         print(f"Installed 0.{number:04d}: {game.builds/'latest'/(game.name+'.exe')}", flush=True)
         print("Steam Deck", deck(game, how, number))
     return code
@@ -328,7 +388,7 @@ def main(argv=None):
         game = Game(args.game.resolve())
         with alone(game):
             if args.install:
-                return install(game, args.install)
+                return hand_over(game, args.install)
             sha = git(game.folder, "rev-parse", "--verify", args.commit+"^{commit}")
             if args.kind == "suite":
                 suite(game, sha, args.clone)

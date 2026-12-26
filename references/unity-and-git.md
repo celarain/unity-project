@@ -30,7 +30,7 @@ python "<skill>/scripts/turn.py" show "<game>"            # who is inside and wh
 python "<skill>/scripts/turn.py" order "<game>" park/0042 # the coordinator changes the order
 ```
 
-- `run` closes what it opened if the user starts a game. It knows Steam games. Write any other, by program name, in `_worktrees/.turns/games.txt`.
+- `run` closes what it opened if the user starts a game. It knows Steam games. Write any other, and those with an anti-cheat, by program name, in `_worktrees/.turns/games.txt`.
 - Each editor gets **four physical cores of its own**, below-normal priority and `DOTNET_PROCESSOR_COUNT=4`. Two editors tied to the same cores were once the whole reason everything was slow.
 - Always `-batchmode` with a log. Without output for five minutes, it is stuck: close your own process, by its id, and read the log.
 - Prepare everything before asking for the turn. Compile and test pure C# with `dotnet` outside Unity where the project allows it. Whoever needs no editor stays out of the queue.

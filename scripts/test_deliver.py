@@ -58,7 +58,9 @@ from types import SimpleNamespace
 HOST_FILE, PINNED = Path(__file__).with_name("host"), "deck"
 def ssh(host, *cmd, **kw):
     with open(Path(__file__).with_name("calls"), "a") as f: f.write(" ".join(cmd)+"\\n")
-    return SimpleNamespace(returncode=int(Path(__file__).with_name("off").exists()))
+    here = Path(__file__).parent
+    bad = (here/"off").exists() or "pgrep" in cmd[0] and (here/"playing").exists() or "! -e" in cmd[0] and (here/"changed").exists()
+    return SimpleNamespace(returncode=int(bad))
 if __name__ == "__main__":
     Path(__file__).with_name("sent").write_text(" ".join(sys.argv[1:]))
 '''
@@ -147,7 +149,21 @@ class DeliveryTests(unittest.TestCase):
             self.assertEqual(winreg.QueryInfoKey(key)[1], 1)
         self.assertIn("Steam Deck sent", self.out.getvalue())
         self.assertIn("--build "+str(self.data/"Builds/latest")+" --apply", (self.deck/"sent").read_text())
-        self.assertIn("cp -a", (self.deck/"calls").read_text())
+        calls = (self.deck/"calls").read_text()
+        for part in ("[S]ample", "cp -a", "diff -r", "Games/Sample/BUILD.json"):
+            self.assertIn(part, calls)
+        # With the game open there nothing is sent. Asked again, the PC stays as it is and the Deck gets it.
+        (self.deck/"sent").unlink()
+        (self.deck/"playing").touch()
+        self.assertEqual(self.deliver("--install", 10), 0, self.out.getvalue())
+        self.assertIn("the game is open there", self.out.getvalue())
+        self.assertFalse((self.deck/"sent").exists())
+        (self.deck/"playing").unlink()
+        (self.deck/"changed").touch()
+        with (self.data/"Builds/latest/Sample.exe").open("rb"):
+            self.assertEqual(self.deliver("--install", 10), 0, self.out.getvalue())
+        self.assertTrue((self.deck/"sent").exists())
+        self.assertIn("CHECK IT: its saves", self.out.getvalue())
         # The next one opens the saves of the first. The clone was left clean, with what the editor changed in a patch.
         (self.deck/"off").touch()
         self.assertEqual(self.deliver(self.commit("second"), "fix"), 0, self.out.getvalue())
@@ -178,9 +194,39 @@ class DeliveryTests(unittest.TestCase):
         self.assertIn("own saves", self.out.getvalue())
         self.assertEqual((self.data/"version.txt").read_text().strip(), "16")
 
+    def test_gives_way_to_the_user(self):
+        """Their own game stops the test, which starts again later. Any other game stops everything."""
+        looks = []
+
+        def machine(root):
+            begun = (self.data/"Playtest/run/saves").is_dir() and not looks
+            looks.extend(["once"]*begun)
+            return dict(self.seen, own="Sample" if begun else "")
+        with patch.object(turn, "machine", machine):
+            self.assertEqual(self.deliver(self.commit("first"), "fix"), 0, self.out.getvalue())
+        self.assertIn("starts again", self.out.getvalue())
+        self.assertEqual(self.latest()["version"], "0.0001")
+        with patch.object(deliver, "build", lambda *a: shutil.copytree(self.data/"Builds/0001", self.data/"Builds/0002") and 2):
+            self.seen["game"] = "Chess"
+            self.assertEqual(self.deliver("HEAD", "fix"), hidden.STOPPED)
+        self.assertEqual(self.latest()["version"], "0.0001")
+
+    def test_tests_run_under_another_name(self):
+        file = self.game/"ProjectSettings/ProjectSettings.asset"
+        file.write_bytes(b"a\r\n  productName: My Park\r\nb")
+        with deliver.renamed(self.game):
+            self.assertIn(b"productName: My Park-tests\r\n", file.read_bytes())
+        self.assertEqual(file.read_bytes(), b"a\r\n  productName: My Park\r\nb")
+
+    def test_nothing_opens_beside_a_game(self):
+        ran = self.root/"ran"
+        code = hidden.run([sys.executable, "-c", "import sys; open(sys.argv[1], 'w')", ran], stop=lambda: "a game")
+        self.assertEqual((code, ran.exists()), (hidden.STOPPED, False))
+
     def test_everything_stops_when_a_game_opens(self):
         began = time.time()
-        code = hidden.run([sys.executable, "-c", "import time; time.sleep(60)"], stop=lambda: "a game")
+        looks = iter(["", "", "a game"])
+        code = hidden.run([sys.executable, "-c", "import time; time.sleep(60)"], stop=lambda: next(looks))
         self.assertEqual(code, hidden.STOPPED)
         self.assertLess(time.time()-began, 20)
 
@@ -240,6 +286,27 @@ class TurnTests(unittest.TestCase):
         self.assertFalse(turn.sweep(self.state, {"editors": ["a-2"]}, self.now))
         self.now += turn.IDLE+1
         self.assertEqual(turn.sweep(self.state, self.seen, self.now)[0][0], "a/1")
+
+    def test_who_is_the_user(self):
+        """By name even when Windows hides the program: listed games, and players made here."""
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for path in ("_worktrees/.turns", "park-data/Builds/latest"):
+                (root/path).mkdir(parents=True)
+            (root/"_worktrees/.turns/games.txt").write_text("Chess.exe\n")
+            (root/"park-data/Builds/latest/Park.exe").touch()
+            with patch.object(turn, "look", lambda pid: ("", "")):
+                for name, game, own in (("chess.exe", "chess.exe", ""), ("park.exe", "", "park"), ("other.exe", "", "")):
+                    with patch.object(turn, "processes", lambda: [(1, name)]):
+                        seen = turn.machine(root)
+                    self.assertEqual((seen["game"], seen["own"]), (game, own))
+
+    def test_which_clone_has_an_editor(self):
+        """With or without quotes around the project."""
+        with tempfile.TemporaryDirectory() as temp:
+            for line in (r'Unity.exe -projectPath C:\w\_worktrees\park-2 -logFile C:\w\a.log', r'"Unity.exe" -projectPath "C:/w/_worktrees/Park-2" -quit'):
+                with patch.object(turn, "processes", lambda: [(1, "unity.exe")]), patch.object(turn, "look", lambda pid: ("x", line)):
+                    self.assertEqual(turn.machine(Path(temp))["editors"], ["park-2"])
 
     def test_the_real_machine(self):
         seen = turn.machine(Path(__file__).resolve().parents[1])

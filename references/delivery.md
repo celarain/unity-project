@@ -30,7 +30,7 @@ If something fails, fix that and hand over. Anything minor that turns up goes to
 
 ```powershell
 python "<skill>/scripts/deliver.py" "<game>" main feature     # or fix: build, test, install, Deck
-python "<skill>/scripts/deliver.py" "<game>" --install 42     # it was good, but the user had the game open
+python "<skill>/scripts/deliver.py" "<game>" --install 42     # it was good, but the game was open or the Deck was off
 python "<skill>/scripts/deliver.py" "<game>" main suite       # every EditMode test, before publishing
 ```
 
@@ -54,10 +54,12 @@ python "<skill>/scripts/deliver.py" "<game>" main suite       # every EditMode t
 | `steps` | `name` and `args`. By default `-playtest new` starts a game, saves and quits, and `-playtest continue` loads it, plays a moment, saves and quits. |
 | `"saves": "previous"` | That step opens a copy of the saves that the last version left. |
 | `"expect": "{version}"` | Text that must be in the log. |
-| `"run": [...]` | The game's own program instead of the build, with `{exe}`, `{saves}`, `{log}`, `{version}` and `{game}`. It must exit with 0. |
-| `deck` | Folder of its saves on the Deck, such as `~/Games/saves`, once it can be played with a controller. They are copied first. `null` leaves the Deck out. |
+| `"run": [...]` | The game's own program instead of the build, with `{exe}`, `{saves}`, `{log}`, `{version}` and `{game}`. It must exit with 0 and open the game with `-logFile {log}`, or the game is taken for the user's. It lives in the repository, not in Captures. |
+| `deck` | Folder of its saves on the Deck, such as `~/Games/saves`, once it can be played with a controller. They are copied first and compared afterwards, together with the version. With the game open there nothing is sent. `null` leaves the Deck out. |
 
 - `../<slug>-data/Builds/0042/` is version 0.0042, with its files, the ZIP and `BUILD.json`. `Builds/latest/<Name>.exe` is the fixed path for the user, and `latest/FROM.txt` says where it comes from. The last build that failed its test is in `Builds/.failed/`. Logs are in `Logs/` and `Playtest/run/`.
+- The test gives way to the user: if they open this game or another one made here, it stops and starts again later.
+- `suite` runs with another product name in the clone, because tests write in the folder where the player's saves are.
 - Exit code 3 means that the build is good and `latest` was in use. Report it and use `--install` later. Never close the user's game. Code 75 means that they opened another game and everything stopped.
 - The last number used is in `../<slug>-data/version.txt`. In a game that already counts, write its number there before the first delivery.
 - Notices, credits and instructions in `Tools/batch/player/` travel with every build.

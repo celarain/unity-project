@@ -164,7 +164,17 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(len(list((self.depot/"0001").iterdir())), 2)
         s.change_release(self.depot, "StudioGame", "0001", True)
         pub.verify(self.depot/"0001", "StudioGame", 1)
+        # Without old archives: the three newest, the current one and the pinned ones stay. So does what is not a build.
+        self.write(self.depot/"Play.lnk")
+        s.save(self.game/"Tools/batch/storage.json", dict(keep_archives=0, pins=["0001"]))
+        s.maintain(self.game, {"clones": []}, [], after_build=True)
+        self.assertEqual(len([p for p in self.depot.iterdir() if p.name.isdigit()]), 5)
+        s.save(self.wiki/"windows.json", {"number":"0005"})
+        s.maintain(self.game, {"clones": []}, [], after_build=True)
+        self.assertEqual(sorted(p.name for p in self.depot.iterdir()), ["0001", "0003", "0004", "0005", "Play.lnk"])
         self.write(self.depot/"0001/personal.txt")
+        with self.assertRaises(ValueError):
+            s.drop_release(self.depot, "StudioGame", "0001")
         with self.assertRaises(ValueError):
             s.change_release(self.depot, "StudioGame", "0001", False)
         self.assertTrue((self.depot/"0001/personal.txt").exists())

@@ -21,7 +21,7 @@ DAY = 86400
 # Do not remove Library itself. It can contain project data, undo history, local
 # package edits, assistant checkpoints and databases coupled to the artifact store.
 CACHES = ("Bee", "ShaderCache", "BurstCache", "PlayerDataCache", "TempArtifacts", "il2cpp_cache")
-DEFAULTS = dict(cache_hours=72, review_days=7, keep_builds=3, log_days=30, pins=[])
+DEFAULTS = dict(cache_hours=72, review_days=7, keep_builds=3, keep_archives=None, log_days=30, pins=[])
 
 
 def check(ok, message):
@@ -139,6 +139,8 @@ def workspace(game):
         policy.update(read(game/"Tools/batch/storage.json"))
     for key in ("cache_hours", "review_days", "keep_builds", "log_days"):
         check(type(policy[key]) is int and policy[key] >= 1, key)
+    check(policy["keep_archives"] is None or (type(policy["keep_archives"]) is int and policy["keep_archives"] >= 0),
+          "keep_archives")
     check(isinstance(policy["pins"], list) and all(isinstance(n, str) and re.fullmatch("[0-9]{4}", n)
           for n in policy["pins"]), "Use a list of four-digit strings for pins")
     return wiki, data, cfg, policy
@@ -352,7 +354,7 @@ def releases(wiki, depot, cfg, policy):
         inside(depot, latest)
         protected.add(read(latest/"BUILD.json")["number"])
         protected.add(Path((latest/"FROM.txt").read_text("utf8").strip()).name)
-    rows = []
+    rows, older = [], 0
     for p in numbers:
         info = read(p/"BUILD.json")
         zipped = p/f"{cfg['name']}-{info['revision']}-Windows.zip"
@@ -361,8 +363,10 @@ def releases(wiki, depot, cfg, policy):
         size, _, links = measure(p)
         archived = not (p/(cfg["name"]+".exe")).is_file()
         keep = bool(p.name in protected or (p/".keep").exists() or links)
-        rows.append(dict(number=p.name, total=size, archived=archived, keep=keep,
-                         eligible=0 if keep or archived else max(0, size-zipped.stat().st_size-(p/"BUILD.json").stat().st_size)))
+        older += not keep
+        drop = not keep and policy["keep_archives"] is not None and older > policy["keep_archives"]
+        rows.append(dict(number=p.name, total=size, archived=archived, keep=keep, drop=drop,
+                         eligible=size if drop else 0 if keep or archived else max(0, size-zipped.stat().st_size-(p/"BUILD.json").stat().st_size)))
     return rows
 
 
@@ -409,6 +413,22 @@ def change_release(depot, name, num, restore):
             old.rename(folder)
             raise
         old.rename(Path(tmp)/"previous")
+
+
+def drop_release(depot, name, num):
+    """Remove an older build, ZIP included. Only what the publisher wrote: with any other file inside it stays."""
+    from publish_windows import verify, package_name, ensure_idle
+    check(re.fullmatch(r"[0-9]{4}", num), "Invalid build number")
+    folder = inside(depot, depot/num)
+    if (folder/(name+".exe")).is_file():
+        verify(folder, name, int(num))
+        ensure_idle(folder/(name+".exe"))
+    else:
+        info = read(inside(folder, folder/"BUILD.json"))
+        check(info["number"] == num and {p.name for p in folder.iterdir()}
+              == {"BUILD.json", package_name(name, info["revision"])}, "Unexpected files")
+    with tempfile.TemporaryDirectory(dir=depot, prefix=".storage-") as tmp:
+        folder.rename(Path(tmp)/num)
 
 
 def disk(root):
@@ -498,7 +518,10 @@ def maintain(game, info, selected, restore=None, after_build=False):
                 if saved:
                     actions.append(["logs", game.name, saved])
                 for b in releases(wiki, depot, cfg, policy):
-                    if b["eligible"]:
+                    if b["drop"]:
+                        drop_release(depot, cfg["name"], b["number"])
+                        actions.append(["remove", b["number"], b["eligible"]])
+                    elif b["eligible"]:
                         change_release(depot, cfg["name"], b["number"], False)
                         actions.append(["archive", b["number"], b["eligible"]])
                 for repo in (() if after_build else (game, wiki)):

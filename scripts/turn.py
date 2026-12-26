@@ -12,7 +12,8 @@ With `ask`, keep asking every 20 seconds: whoever is silent for 45 is skipped wi
 a turn without an editor for two minutes is taken back.
 
 A game counts when it runs from a Steam library. Add others, one program name per line, in
-`_worktrees/.turns/games.txt`. Players built here count as the user's unless they were started with -logFile.
+`_worktrees/.turns/games.txt`, and also those with an anti-cheat, which may hide where they run from.
+Players built here count as the user's unless they were started with -logFile.
 """
 import argparse
 from contextlib import contextmanager
@@ -97,6 +98,7 @@ def machine(root):
     names = set(listed.read_text("utf8").lower().split("\n")) - {""} if listed.is_file() else set()
     seen = dict(free=memory.free/2**30, editors=[], game="", own="")
     home = str(root).lower()+"\\"
+    made = {p.name.lower() for p in root.glob("*-data/Builds/latest/*.exe")}
     for pid, name in processes():
         if name in names:
             seen["game"] = name
@@ -105,9 +107,12 @@ def machine(root):
         if not what:
             continue
         path, line = what
+        if not path and name in made:       # one of ours that cannot be looked at is taken for the user's
+            seen["own"] = Path(name).stem
+            continue
         if name == "unity.exe":
             if "AssetImportWorker" not in line:
-                clone = re.search(r"_worktrees[\\/]([^\\/\"]+)", line)
+                clone = re.search(r"_worktrees[\\/]([^\\/\"\s]+)", line)
                 seen["editors"].append(clone[1].strip().lower() if clone else f"editor {pid}")
             continue
         steam = re.search(r"\\steamapps\\common\\([^\\]+)\\", path, re.I)

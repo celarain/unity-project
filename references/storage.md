@@ -22,7 +22,7 @@ Without `--apply` they only show what they would do.
 
 ## What to keep of each build
 
-`latest`, the current one, the three most recent and those pinned stay whole. Older ones keep the verified ZIP and `BUILD.json`.
+`latest`, the current one, the three most recent and those pinned stay whole. Older ones keep the verified ZIP and `BUILD.json`. With `"keep_archives": 0` in `Tools/batch/storage.json` they are removed whole, and with 5 only the last five ZIPs stay. Pin first any old build that must survive. Only numbered builds are removed, and never one with anything inside that the publisher did not write.
 
 The commands below run from the game root. The installed skill also supports `python "<skill>/scripts/project.py" storage "<game>"`. Older projects can keep their existing scripts. Confirm their layout and publisher before migration.
 
