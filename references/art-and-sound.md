@@ -21,6 +21,10 @@ Read this before producing or changing art, effects, music, voices or texts for 
 
 ## Sound
 
+- **Effects are made with ElevenLabs**, model `eleven_text_to_sound_v3`, from the first version with sound. Name the model in the call: without it the API uses an older one. Noise and tones made by code are only for a prototype that nobody will hear, and packs or libraries only when the user asks. Propose it with its cost in the first question, instead of offering something else and leaving it out.
+- One prompt, one action: who or what, the material, the place, how it ends, and what must not be heard. Ask for it close and dry, and let the game add the room. Several steps, hits or creaks in one take are cheaper than one by one, and are cut into variations afterwards.
+- Single effects come as WAV at 48 kHz. Loops are asked for with `loop` and come as Opus. Measured cost: 11 to 12 credits for each second, a good deal less than the website says.
+- Each sound starts when the thing happens on screen: the step when the foot touches the ground, not every so many metres.
 - Agents cannot hear. They check length, volume and clipping, and the user decides.
 - Send several takes numbered in one short clip, not dozens of separate files. Change one thing in each round, and after two that do not please, ask for an example they like.
 - What repeats a lot is short, soft and varied. A bright effect that is nice once is unbearable a hundred times.
@@ -38,5 +42,5 @@ Read this before producing or changing art, effects, music, voices or texts for 
 - **Ask before spending**, for each batch: what for, how many, how much, on which account. A yes covers that batch only. If the user has given a standing permission for a game, it is written in that game's documents with its service and limits, and does not extend to another game or service.
 - Always with a limit per batch and an amount below which the account does not go, because several games may share it. Note the balance before and after.
 - Two paid attempts without a good result: stop, and show what came out.
-- Use what is free first: change what already exists, make it by code, or make it with a subscription already paid.
+- Use what is free first: change what already exists, make it by code, or make it with a subscription already paid. Sound effects are the exception: see above.
 - Keys stay in their local file. Never in Git, a log, a message or a brief.
