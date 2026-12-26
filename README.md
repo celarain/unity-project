@@ -74,6 +74,25 @@ Prefix each prompt with `$unity-project` in Codex or `/unity-project` in Claude 
 | Review | `Run the relevant tests and show me the moment when both ships need the light.` |
 | Resume | `Check Git and the board. What changed, what is blocked, and what can I play today?` |
 
+## One manual for every game
+
+[SKILL.md](SKILL.md) is short and says what to read for each task. The guides hold what is true in any game. Each project keeps only its own rules, and new ones start by pointing here.
+
+| Guide | What it covers |
+| --- | --- |
+| [Team](references/team.md) | Coordinator, areas, briefs, time limits, cards and when to write to you |
+| [Unity and Git](references/unity-and-git.md) | Worktrees, editor turns, heat, nothing on your screen |
+| [Delivery](references/delivery.md) | Version numbers, one final test, from a commit to playable, old saves |
+| [Languages](references/languages.md) | Spanish and English from the first day, nothing cut |
+| [Steam Deck](references/steam-deck.md) | 1280×800, readable text, controller without a cursor |
+| [Performance](references/performance.md) | Frame limit, screens, quality, stutter and how to measure |
+| [Interface](references/interface.md) | Screens for people who play now and then |
+| [Design](references/design.md) | Greybox first, using other games as ideas, adding and removing |
+| [Art and sound](references/art-and-sound.md) | One approved sample first, paid services |
+| [Publishing](references/publishing.md) | What is done only before going public |
+| [Disk](references/storage.md) | Where things go and what to keep |
+| [Wiki](references/wiki.md) | Look, cards and evidence |
+
 ## Inside the workspace
 
 Each game has **two private GitHub repositories** and a local data folder. The skill publishes the reviewed game and wiki commits after setup and at the end of each work session with changes. Sign in with `gh auth login` and check the active account with `gh auth status`. The wiki server stays local.
@@ -86,7 +105,7 @@ After committing the intended paths, run `python scripts/sync_private.py "<game>
 | [`beacon-wiki/`](assets/wiki_server.py) | Design decisions, proposals, milestones, task history and review evidence |
 | [`beacon-data/`](assets/check.ps1) | Complete players and ZIPs in `Builds/`, logs in `Logs/` and temporary test output in `Captures/` |
 
-The [test runner](assets/check.ps1) checks a committed revision in a separate clone. It uses a four-core limit and below-normal priority. The [journal](assets/card.py) copies selected evidence to the wiki. A build or card must still work when temporary captures are gone. See the [release checks](references/delivery.md).
+The [test runner](assets/check.ps1) checks a committed revision in a separate clone. It uses four cores and below-normal priority, and allows two editors at once. The [journal](assets/card.py) copies selected evidence to the wiki. A build or card must still work when temporary captures are gone. See the [release checks](references/delivery.md).
 
 ### A wiki for each game
 
