@@ -15,11 +15,11 @@ $proof=Join-Path $root ("__SLUG__-data\Captures\{0:D4}" -f $Card)
 $stamp=Get-Date -Format 'yyyyMMdd-HHmmss-fff'
 if (!$Unity) { $Unity='C:\Program Files\Unity\Hub\Editor\6000.7.0f1\Editor\Unity.exe' }
 if (!(Test-Path -LiteralPath $Unity -PathType Leaf)) { throw "Editor missing: $Unity" }
-if ((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory -lt 6MB) { throw 'Less than 6 GiB free' }
-# Up to three editors at once, each in its own clone.
-$editors=@(Get-CimInstance Win32_Process -Filter "Name='Unity.exe'" -ErrorAction SilentlyContinue)
+if ((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory -lt 8MB) { throw 'Less than 8 GiB free' }
+# Two editors at once, each in its own clone.
+$editors=@(Get-CimInstance Win32_Process -Filter "Name='Unity.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -notmatch 'AssetImportWorker' })
 if ($editors | Where-Object { $_.CommandLine -and $_.CommandLine.IndexOf($clone,[StringComparison]::OrdinalIgnoreCase) -ge 0 }) { throw 'An editor already uses this clone. Check the queue.' }
-if ($editors.Count -ge 3) { throw 'Three editors are already running. Check the queue.' }
+if ($editors.Count -ge 2) { throw 'Two editors are already running. Check the queue.' }
 if (!(Test-Path -LiteralPath $clone)) {
     git clone --no-hardlinks -- $game $clone
     if ($LASTEXITCODE) { throw 'Clone failed' }
@@ -33,7 +33,8 @@ $xml=Join-Path $proof "$stamp.xml"
 $log=Join-Path $proof "$stamp.log"
 $env:DOTNET_PROCESSOR_COUNT='4'
 $self=[Diagnostics.Process]::GetCurrentProcess()
-$self.ProcessorAffinity=15
+# Four physical cores of its own: even and odd clones never share them.
+if ([Environment]::ProcessorCount -ge 16) { $self.ProcessorAffinity=$(if ($Slot % 2) { 0xFF00 } else { 0xFF }) }
 $self.PriorityClass='BelowNormal'
 $arguments="-batchmode -nographics -mute -job-worker-count 3 -projectPath `"$clone`" -runTests -testPlatform EditMode -testResults `"$xml`" -logFile `"$log`""
 $proc=Start-Process -FilePath $Unity -ArgumentList $arguments -WindowStyle Hidden -PassThru -Wait

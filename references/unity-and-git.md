@@ -1,0 +1,43 @@
+# Unity, the shared machine and Git
+
+Read this before opening Unity, creating a worktree, merging a card or running anything heavy.
+
+## Where work happens
+
+| Place | Use |
+| --- | --- |
+| `<game>` | `main`, and the folder the user opens. No agent edits in it or runs Unity in it. |
+| `_worktrees/<slug>/vNNNN` | One per card, branch `card/NNNN` from `main`. No Unity Library, so it costs almost nothing. |
+| `_worktrees/<slug>-N` | A Unity clone, with its Library warm. Two or three, reused forever. Another clone means a full import and many gigabytes. |
+
+- Commit by path, never with `git add -A`: other people's half-done files may be there. Start the message with the card number.
+- Integrate with `git rebase main` on the card's branch and then `git -C <game> merge --ff-only card/NNNN`. No force and no merge commits, so `main` always reads in order.
+- Commit each finished part at once. Work without a commit is lost when an agent stops.
+- Close with `git worktree remove`, without `--force`. If it refuses, something is unsaved: look at it. Keep the branch.
+- No `git stash` in shared folders: the next `pop` may bring back somebody else's work.
+- Agents commit and do not push. The coordinator syncs the private repositories at the end of the session, as SKILL.md says.
+- Keep `.meta` files with their assets, and move or rename assets with Unity closed.
+
+## Editor turns
+
+- **At most two editors at once**, each in its own clone, with 8 GB of memory free. One if the user is playing this game. None if they are playing another one.
+- Ask before opening and release when done, in `../cola_editores_<slug>.txt`, naming the clone in both lines. Check the queues of the other games: the machine is the same. With several agents, a small program that says yes or no works better than a file edited by hand. It should skip whoever has stopped asking and free the place of an editor that is gone.
+- Each editor gets **four physical cores of its own**, below-normal priority and `DOTNET_PROCESSOR_COUNT=4`. Two editors tied to the same cores were once the whole reason everything was slow.
+- Always `-batchmode` with a log. Without output for five minutes, it is stuck: close your own process, by its id, and read the log.
+- Prepare everything before asking for the turn. Compile and test pure C# with `dotnet` outside Unity where the project allows it. Whoever needs no editor stays out of the queue.
+- When something is slow, measure before explaining: how many editor runs, how long each, what the processor is doing.
+
+## Take care of the machine
+
+- **Nothing that computes while the user plays another game**, not even a light job. The heat has restarted a machine that way. When they close it, wait five minutes and until the graphics card is under 60 °C.
+- With their own copy of this game open: one editor, no windows, and do not touch the folder they are running.
+- Games opened by agents are capped at 60 frames.
+- A burst of display driver errors counts as one incident. Note the time, wait ten minutes, and go on with one editor. Two bursts in half an hour, or a hang: stop and tell the user.
+
+## Nothing on the user's screen
+
+- Run the game in batch mode or on a hidden desktop, muted. Start consoles hidden too (`-WindowStyle Hidden`, `start /b`).
+- Network tests use only 127.0.0.1, so the firewall does not ask.
+- Test runs use a separate save and settings folder, passed as an argument. Never the user's own.
+- Remove virtual controllers when the test ends. A game sees them as a second player.
+- Stop only the processes you started, by their id.

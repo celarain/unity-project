@@ -84,7 +84,7 @@ def main():
     p.add_argument('--quiet-log', type=float, default=6, metavar='MIN')
     p.add_argument('--no-delivery', type=float, default=75, metavar='MIN')
     p.add_argument('--min-free', type=float, default=20, metavar='GB')
-    p.add_argument('--max-captures', type=float, default=20, metavar='GB')
+    p.add_argument('--max-captures', type=float, default=15, metavar='GB')
     p.add_argument('--hours', type=float, default=12)
     p.add_argument('--now', action='store_true', help='look once and say everything')
     a = p.parse_args()
