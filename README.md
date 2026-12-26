@@ -103,9 +103,9 @@ After committing the intended paths, run `python scripts/sync_private.py "<game>
 | --- | --- |
 | [`beacon/`](assets/unity) | Unity project, URP settings, Input System package, C# assembly definitions and project rules |
 | [`beacon-wiki/`](assets/wiki_server.py) | Design decisions, proposals, milestones, task history and review evidence |
-| [`beacon-data/`](assets/check.ps1) | Complete players and ZIPs in `Builds/`, logs in `Logs/` and temporary test output in `Captures/` |
+| [`beacon-data/`](scripts/deliver.py) | Complete players and ZIPs in `Builds/`, logs in `Logs/` and temporary test output in `Captures/` |
 
-The [test runner](assets/check.ps1) checks a committed revision in a separate clone. It uses four cores and below-normal priority, and allows two editors at once. The [journal](assets/card.py) copies selected evidence to the wiki. A build or card must still work when temporary captures are gone. See the [release checks](references/delivery.md).
+The [delivery](scripts/deliver.py) builds a committed revision in a separate clone, plays it once on a hidden desktop and only then updates the copy you open. One [queue](scripts/turn.py) serves every game on the PC, with two editors at most. The [journal](assets/card.py) copies selected evidence to the wiki. A build or card must still work when temporary captures are gone. See the [release checks](references/delivery.md).
 
 ### A wiki for each game
 
@@ -117,7 +117,7 @@ Run `python scripts/project.py storage "<game>"` from this skill for a read-only
 
 ### Numbered Windows builds
 
-Run `Tools/batch/build_windows.ps1 -Card 42 -Slot 2` in a reserved editor turn. Each release keeps a complete playable archive in `Builds/0042/` and refreshes the stable executable in `Builds/latest/`. Open that same path after every update. The wiki serves the verified ZIP from the numbered folder. Use `-NoLatest` for test builds. If the game was running, close it and run `Tools/batch/build_windows.ps1 -LatestOnly 42`.
+Run `python scripts/deliver.py "<game>" main feature` from this skill, or `fix`. It raises the version, keeps a complete playable archive in `Builds/0042/` and refreshes the stable executable in `Builds/latest/` once the final test passes. Open that same path after every update. The wiki serves the verified ZIP from the numbered folder. If the game was running, close it and add `--install 42`.
 
 When the task is finished and its evidence is available in the journal, run `python tools/clean_captures.py --apply 42` in the wiki to remove only that task’s temporary folder. Omit `--apply` for a preview. Moving a card to review or closing it empties its media, compiled output and game copies, and keeps scripts, text and saves.
 

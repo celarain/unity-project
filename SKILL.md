@@ -45,7 +45,7 @@ Read the matching guide **before** starting. Each one fits on a page or two. Age
 
 Standing decisions for all games, new and existing. On resume, check them. When one is missing, add it with the next delivery and record a card. Do not make a build only for this.
 
-- The version in the main menu, with four decimals, raised by the build script.
+- The version in the main menu, with four decimals, raised by the delivery.
 - Spanish and English from the first playable version.
 - The frame rate limited to the monitor by default and changeable in the options.
 - Every menu with mouse, keyboard, stick and directional pad, and the whole game playable without a cursor.
@@ -76,7 +76,7 @@ It creates the game, the wiki, the local data folder, the editor queue, two star
 
 1. Check paths and namespace. Fill in Vision, ShipBoard, Status, Open_Questions, Decisions and Proposals from the brief. Adjust the ownership map. Bring nothing from another game: neither content, credentials, history nor art.
 2. Commit the baseline by path in both repositories and run the private sync, before cloning for tests.
-3. Serve the wiki. Run `powershell -NoProfile -File Tools/batch/check.ps1 -Card 1` from the game, with an editor turn, and review the settings that Unity generated on first import.
+3. Serve the wiki. Run `python "<skill>/scripts/deliver.py" "<game>" main suite`, and review the settings that Unity generated on first import: it leaves them as a patch in the logs.
 4. Move the setup card to review and write down the next decision. Tell the user where it is and what can be played.
 5. If they asked only for setup, leave the design open. Finish with [handoff.md](references/handoff.md).
 

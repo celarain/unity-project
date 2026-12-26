@@ -6,7 +6,7 @@ Read this before making a build, handing it over or touching the format of the s
 
 - **Small, in the main menu**, in the language of the game (`Version 0.0042`), only on the main page. Readable at 1280×800 with the largest text, and covering nothing.
 - **Four decimals that rise with every build handed over.** A build that only fixes adds 0.0001. One that brings something new adds 0.0010, in normal addition: ten of these make 0.0100. No letters, dates or commit names. A number is never used twice, not even one from a withdrawn build.
-- The build script raises it. Whoever builds only says whether it is a fix or something new. The game, `BUILD.json`, the journal and the message to the user show the same number, because it is how they know what they are playing.
+- `deliver.py` raises it and writes it in `BUILD.json`. Whoever builds only says whether it is a fix or something new. The game, `BUILD.json`, the journal and the message to the user show the same number, because it is how they know what they are playing.
 - Read it from `Application.version` or from `BUILD.json` beside the executable, and show nothing when there is none. A game that already counts keeps counting from where it is.
 
 ## One final test per delivery
@@ -22,16 +22,17 @@ The final test is done by whoever builds, on the executable, with a separate sav
 
 If something fails, fix that and hand over. Anything minor that turns up goes to the queue. Keep a card's note honest about what nobody has tried.
 
-If the build script runs the project's tests and they grow past two minutes, give it the short set and keep the rest for publishing.
-
 ## From a commit to the user
 
 1. Join the finished branches in `main`. One person joins and builds, in one pass.
-2. Reserve a turn and build in a synchronized clone, **into a new folder**. Never write over the copy the user has, which may be open.
-3. Run the final test on it.
-4. Promote it to the fixed path the user always opens. If any step fails, what they had stays in place.
-5. Put it on the Deck, following [steam-deck.md](steam-deck.md).
-6. Move the cards to review in that same step, and tell the user the number and what they can try, in two lines.
+2. Run the delivery. It waits for a turn, builds in a clone, runs the final test, and only when it passes changes what the user opens and sends it to the Deck. If any step fails, what they had stays in place.
+3. Move the cards to review in that same step, and tell the user the number and what they can try, in two lines.
+
+```powershell
+python "<skill>/scripts/deliver.py" "<game>" main feature     # or fix: build, test, install, Deck
+python "<skill>/scripts/deliver.py" "<game>" --install 42     # it was good, but the user had the game open
+python "<skill>/scripts/deliver.py" "<game>" main suite       # every EditMode test, before publishing
+```
 
 **Install the moment the test is green.** Do not hold a good build for photos, a video or the next change. Copies for trying something out live apart, with their own save folder and another name, and are never promoted.
 
@@ -43,20 +44,23 @@ If the build script runs the project's tests and they grow past two minutes, giv
 - A save from a newer version is not opened or overwritten. Say so on the screen.
 - On Windows, a program started from an agent's session may see a private copy of the registry and app folders. Check the user's real settings from a normal terminal before restoring anything.
 
-## The tools of a generated project
+## What the delivery needs from a game
 
-From the game folder, with an editor turn:
+`Tools/batch/playtest.json` says how to test it. Each step opens the finished build on a hidden desktop. The game does its part alone and **closes by itself with code 0**. The step fails with another code, an exception in the log, nothing saved, or no end in `seconds` (180).
 
-```powershell
-powershell -NoProfile -File Tools/batch/build_windows.ps1 -Card 42            # build, archive, update latest
-powershell -NoProfile -File Tools/batch/build_windows.ps1 -Card 42 -NoLatest  # a copy for trying something
-powershell -NoProfile -File Tools/batch/build_windows.ps1 -LatestOnly 42      # retry when the game was open
-python Tools/batch/publish_windows.py --verify 42
-```
+| Field | Meaning |
+| --- | --- |
+| `args` | Go in every step. They must send saves **and options** to `{saves}`, mute the game and cap it at 60 frames. Without `{saves}` the test refuses to start. |
+| `steps` | `name` and `args`. By default `-playtest new` starts a game, saves and quits, and `-playtest continue` loads it, plays a moment, saves and quits. |
+| `"saves": "previous"` | That step opens a copy of the saves that the last version left. |
+| `"expect": "{version}"` | Text that must be in the log. |
+| `"run": [...]` | The game's own program instead of the build, with `{exe}`, `{saves}`, `{log}`, `{version}` and `{game}`. It must exit with 0. |
+| `deck` | Folder of its saves on the Deck, such as `~/Games/saves`, once it can be played with a controller. They are copied first. `null` leaves the Deck out. |
 
-- `../<slug>-data/Builds/0042/` keeps the executable with its files, the ZIP and `BUILD.json`. `Builds/latest/<Name>.exe` is the fixed path for the user, and `latest/FROM.txt` says where it comes from. Logs go to `Logs/`.
-- Exit code 3 means that the build is good and `latest` was in use. Report it and retry later. Never close the user's game.
+- `../<slug>-data/Builds/0042/` is version 0.0042, with its files, the ZIP and `BUILD.json`. `Builds/latest/<Name>.exe` is the fixed path for the user, and `latest/FROM.txt` says where it comes from. The last build that failed its test is in `Builds/.failed/`. Logs are in `Logs/` and `Playtest/run/`.
+- Exit code 3 means that the build is good and `latest` was in use. Report it and use `--install` later. Never close the user's game. Code 75 means that they opened another game and everything stopped.
+- The last number used is in `../<slug>-data/version.txt`. In a game that already counts, write its number there before the first delivery.
 - Notices, credits and instructions in `Tools/batch/player/` travel with every build.
-- The publisher writes `number`, `revision` and `sha256` in the wiki's `windows.json` and keeps an attached `clip`. The wiki serves `/builds/<Name>-<revision>-Windows.zip`. Older manifests without a number still work.
-- Older games keep their own build script. Check how it packages and what it calls `latest` before changing it.
+- `python Tools/batch/publish_windows.py --verify 42` checks an archived build. The wiki serves `/builds/<Name>-<revision>-Windows.zip` from its `windows.json`, and keeps an attached `clip`.
+- Older games keep their own build script until they are migrated. Check what theirs calls `latest` first.
 - Which builds to keep and how to restore one is in [storage.md](storage.md).

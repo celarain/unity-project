@@ -21,7 +21,16 @@ Read this before opening Unity, creating a worktree, merging a card or running a
 ## Editor turns
 
 - **At most two editors at once**, each in its own clone, with 8 GB of memory free. One if the user is playing this game. None if they are playing another one.
-- Ask before opening and release when done, in `../cola_editores_<slug>.txt`, naming the clone in both lines. Check the queues of the other games: the machine is the same. With several agents, a small program that says yes or no works better than a file edited by hand. It should skip whoever has stopped asking and free the place of an editor that is gone.
+- `python "<skill>/scripts/turn.py"` hands out the turns, with **one queue for every game on the PC**. It enforces the line above, chooses a free clone and skips whoever stops asking. Nobody opens Unity without it. `deliver.py` asks by itself.
+
+```powershell
+python "<skill>/scripts/turn.py" run "<game>" 0042 -- powershell -NoProfile -File Tools/batch/mine.ps1 {clone}   # wait, run, release
+python "<skill>/scripts/turn.py" ask "<game>" 0042        # by hand: ask every 20 s until it says yes, then done ... ok|failed
+python "<skill>/scripts/turn.py" show "<game>"            # who is inside and who waits
+python "<skill>/scripts/turn.py" order "<game>" park/0042 # the coordinator changes the order
+```
+
+- `run` closes what it opened if the user starts a game. It knows Steam games. Write any other, by program name, in `_worktrees/.turns/games.txt`.
 - Each editor gets **four physical cores of its own**, below-normal priority and `DOTNET_PROCESSOR_COUNT=4`. Two editors tied to the same cores were once the whole reason everything was slow.
 - Always `-batchmode` with a log. Without output for five minutes, it is stuck: close your own process, by its id, and read the log.
 - Prepare everything before asking for the turn. Compile and test pure C# with `dotnet` outside Unity where the project allows it. Whoever needs no editor stays out of the queue.
@@ -36,7 +45,7 @@ Read this before opening Unity, creating a worktree, merging a card or running a
 
 ## Nothing on the user's screen
 
-- Run the game in batch mode or on a hidden desktop, muted. Start consoles hidden too (`-WindowStyle Hidden`, `start /b`).
+- Run the game in batch mode or on a hidden desktop, muted: `python "<skill>/scripts/hidden.py" <program> <arguments>`. Start consoles hidden too (`-WindowStyle Hidden`, `start /b`).
 - Network tests use only 127.0.0.1, so the firewall does not ask.
 - Test runs use a separate save and settings folder, passed as an argument. Never the user's own.
 - Remove virtual controllers when the test ends. A game sees them as a second player.
