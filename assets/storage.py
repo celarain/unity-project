@@ -112,7 +112,7 @@ def processes():
 
 
 def busy(path, commands):
-    if "unity_active" in commands.splitlines() or re.search(r"/unity(?:\s|$)", commands, re.M):
+    if "unity_active" in commands.splitlines() or re.search(r"/(?:editor|macos)/unity(?:\s|$)", commands, re.M):
         return True
     return (path.as_posix().lower() in commands or (path/"Temp/UnityLockfile").exists()
             or (path/".git/index.lock").exists() or (path/"Temp/__Backupscenes").exists())
@@ -173,14 +173,48 @@ def project_of(path):
         return max(candidates, key=lambda p: len(p.name))
 
 
-def last_queue(game, path):
+QUEUE_DONE = re.compile(r"terminado|finished|complete|released|libre|sale\b", re.I)
+QUEUE_OPEN = re.compile(r"en curso|running|in progress", re.I)
+
+
+def open_turns(game):
+    """Open editor turns as (clone, line). A turn opens with a line such as
+    "<time> ceo 0012 tests en curso (game-2)" and closes with a later line of
+    the same task that says it is done. Several clones may be busy at once.
+    An untagged open turn, or a last line that neither opens nor closes one,
+    keeps every clone busy."""
     queue = game.parent/f"cola_editores_{game.name}.txt"
     if not queue.is_file():
-        return ""
-    lines = queue.read_text("utf-8-sig", errors="replace").strip().splitlines()
-    if not lines or re.search(r"terminado|finished|complete|released|libre|sale\b", lines[-1], re.I):
-        return ""
-    return lines[-1][:120]
+        return []
+    lines = [l.strip() for l in queue.read_text("utf-8-sig", errors="replace").splitlines() if l.strip()]
+    tag = re.compile(r"\(?\b(" + re.escape(game.name) + r"-\d+)\b\)?", re.I)
+    turns = {}
+    for i, line in enumerate(lines[-400:]):
+        body = re.sub(r"^\d{4}-\d\d-\d\dT\S+\s+", "", line)
+        done, opened = QUEUE_DONE.search(body), QUEUE_OPEN.search(body)
+        if not done and not opened:
+            if i == len(lines[-400:]) - 1:
+                turns[body.lower()] = ("", line[:120])
+            continue
+        cut = done or opened
+        key = re.sub(r"\s+", " ", tag.sub("", body[:cut.start()])).strip().lower()
+        if done:
+            turns.pop(key, None)
+        else:
+            m = tag.search(body)
+            turns[key] = (m.group(1).lower() if m else "", line[:120])
+    return list(turns.values())
+
+
+def last_queue(game, path):
+    """The open turn that blocks a clone, or any open turn for the game itself."""
+    turns = open_turns(game)
+    if Path(path) == Path(game):
+        return turns[-1][1] if turns else ""
+    for clone, line in reversed(turns):
+        if not clone or clone == Path(path).name.lower():
+            return line
+    return ""
 
 
 def cache_dirs(path):
@@ -439,7 +473,9 @@ def maintain(game, info, selected, restore=None, after_build=False):
     root = game.parent/"_worktrees"
     history = audit_folder(game, info.get("shared", False))/"storage-history.json"
     commands = processes()
-    check(not busy(game, commands.replace(game.as_posix().lower(), "SELF")), "Unity or this project is running")
+    # After a build, other editors may still run in their own clones.
+    running = busy(game, commands.replace(game.as_posix().lower(), "SELF"))
+    check(after_build or not running, "Unity or this project is running")
     check(after_build or not last_queue(game, game), "Editor queue occupied")
     actions = []
     with lock(depot/".publish.lock"):

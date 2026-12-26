@@ -131,6 +131,21 @@ class StorageTests(unittest.TestCase):
         self.write(self.old/"Library/SourceAssetDB")
         self.assertEqual(s.preferred(self.game), 3)
 
+    def test_queue_per_clone(self):
+        queue = self.game.parent/"cola_editores_studio-game.txt"
+        self.write(queue, "2026-01-01T10:00:00 ceo 0001 pruebas en curso (studio-game-3)\n")
+        self.assertTrue(s.last_queue(self.game, self.new))
+        self.assertFalse(s.last_queue(self.game, self.old))
+        self.assertTrue(s.last_queue(self.game, self.game))
+        self.write(queue, "2026-01-01T10:00:00 ceo 0001 pruebas en curso (studio-game-3)\n"
+                          "2026-01-01T10:01:00 codex 0002 arte en curso (studio-game-2)\n"
+                          "2026-01-01T10:05:00 ceo 0001 pruebas terminado OK (studio-game-3)\n")
+        self.assertFalse(s.last_queue(self.game, self.new))
+        self.assertTrue(s.last_queue(self.game, self.old))
+        self.write(queue, "2026-01-01T10:00:00 ceo 0001 pruebas en curso (studio-game-3)\n"
+                          "2026-01-01T10:05:00 ceo 0001 pruebas terminado FALLO\n")
+        self.assertFalse(s.last_queue(self.game, self.game))
+
     def test_verified_archives(self):
         trial = self.root/"trial"
         for key in ("StudioGame.exe","UnityPlayer.dll","StudioGame_Data/globalgamemanagers"):

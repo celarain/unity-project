@@ -16,7 +16,10 @@ $stamp=Get-Date -Format 'yyyyMMdd-HHmmss-fff'
 if (!$Unity) { $Unity='C:\Program Files\Unity\Hub\Editor\6000.7.0f1\Editor\Unity.exe' }
 if (!(Test-Path -LiteralPath $Unity -PathType Leaf)) { throw "Editor missing: $Unity" }
 if ((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory -lt 6MB) { throw 'Less than 6 GiB free' }
-if (Get-Process -Name Unity -ErrorAction SilentlyContinue) { throw 'An editor is already running. Check the queue.' }
+# Up to three editors at once, each in its own clone.
+$editors=@(Get-CimInstance Win32_Process -Filter "Name='Unity.exe'" -ErrorAction SilentlyContinue)
+if ($editors | Where-Object { $_.CommandLine -and $_.CommandLine.IndexOf($clone,[StringComparison]::OrdinalIgnoreCase) -ge 0 }) { throw 'An editor already uses this clone. Check the queue.' }
+if ($editors.Count -ge 3) { throw 'Three editors are already running. Check the queue.' }
 if (!(Test-Path -LiteralPath $clone)) {
     git clone --no-hardlinks -- $game $clone
     if ($LASTEXITCODE) { throw 'Clone failed' }
