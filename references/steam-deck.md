@@ -24,7 +24,7 @@ Read this when designing any screen or control, and before a build goes to the D
 
 ## Handing over
 
-- When the user has given a standing yes for a game, **every build goes to the Deck as well**, without asking each time. Without one, offer it in the same line that announces the build. If the Deck is off or the game is open there, say so in one line and leave it for the next build. Never close a game for the user, and ask before restarting Steam.
+- Standing yes for every game that is already playable with a controller: **each build goes to the Deck as well**, without asking each time. If a game is not ready for a controller, say what is missing instead of installing it. If the Deck is off or the game is open there, say so in one line and leave it for the next build. Never close a game for the user, and ask before restarting Steam.
 - Copy the saves first and check that the copy contains the real save file with a date that makes sense. A folder with only logs is not a backup. Find out where that game writes on the Deck, since it may not be the folder it uses on Windows.
 - Compare the files after copying, and confirm that the menu shows the new number.
 - Library artwork is five pieces: cover, header, hero, logo and icon. Draw them for the game. Do not crop a screenshot.
