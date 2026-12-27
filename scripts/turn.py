@@ -6,7 +6,7 @@
     python turn.py show  <game>
     python turn.py order <game> park/0042 other/0007     the coordinator sets who goes first
 
-Three editors at most, one per clone, with 8 GB free, 12 for the third. One while the user plays a game made here, and none
+Three editors at most, one per clone, with 5 GB free. One while the user plays a game made here, and none
 while they play anything else or for five minutes after. `run` closes what it started if they open a game.
 With `ask`, keep asking every 20 seconds: whoever is silent for 45 is skipped without losing the place, and
 a turn without an editor for two minutes is taken back.
@@ -30,7 +30,7 @@ import time
 
 import hidden
 
-EDITORS, FREE_GB, NEEDS_GB = 3, 8, 4      # an editor that has just opened has not taken its memory yet
+EDITORS, FREE_GB, NEEDS_GB = 3, 5, 4      # an editor that has just opened has not taken its memory yet
 SILENT, IDLE, GROWING, REST = 45, 120, 90, 300
 NOT_GAMES = {"wallpaper_engine", "steamworks shared", "steamvr", "steam controller configs", "blender",
              "aseprite", "obs studio", "soundpad"}
@@ -189,8 +189,7 @@ def decide(state, key, clones, seen, now, pid=0):
     if len(ahead) >= room:
         return None, "first go "+", ".join(ahead)
     growing = sum(now-t["since"] < GROWING for t in state["inside"].values())
-    third = len(busy) >= 2             # it only goes in when its own share is free as well
-    if seen["free"]-NEEDS_GB*(growing+third) < FREE_GB:
+    if seen["free"]-NEEDS_GB*growing < FREE_GB:
         return None, f"only {seen['free']:.0f} GB of memory free"
     lanes = {t["lane"] for t in state["inside"].values()}
     state["order"].remove(key)

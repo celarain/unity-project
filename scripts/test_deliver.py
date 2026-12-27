@@ -256,9 +256,9 @@ class TurnTests(unittest.TestCase):
         self.assertFalse(self.ask("park/2")[0])                     # its only clone is taken
         self.assertTrue(self.ask("moon/1")[0])
         self.assertEqual({t["lane"] for t in self.state["inside"].values()}, {0, 1})
+        self.assertIn("memory", self.ask("reef/1", free=12)[1])     # the other two are still growing
         self.now += turn.GROWING
-        self.assertIn("memory", self.ask("reef/1", free=11)[1])     # the third needs its own share free too
-        self.assertTrue(self.ask("reef/1", free=13)[0])
+        self.assertTrue(self.ask("reef/1", free=6)[0])
         self.assertEqual({t["lane"] for t in self.state["inside"].values()}, {0, 1, 2})
         self.assertIn("open already", self.ask("cove/1")[1])
         self.assertTrue(self.ask("park/1")[0])                      # asking again keeps the turn
@@ -279,10 +279,10 @@ class TurnTests(unittest.TestCase):
         self.now += turn.REST-1
         self.assertIn("just closed", self.ask("a/1")[1])
         self.now += 2
-        self.assertIn("memory", self.ask("a/1", free=7)[1])
+        self.assertIn("memory", self.ask("a/1", free=4)[1])
         self.assertTrue(self.ask("a/1", own="Park")[0])
         self.assertFalse(self.ask("b/1", own="Park")[0])
-        self.assertIn("memory", self.ask("b/1", free=11)[1])        # the first one is still growing
+        self.assertIn("memory", self.ask("b/1", free=8)[1])        # the first one is still growing
 
     def test_abandoned_turns(self):
         self.ask("a/1")

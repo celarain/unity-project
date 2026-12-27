@@ -20,7 +20,7 @@ Read this before opening Unity, creating a worktree, merging a card or running a
 
 ## Editor turns
 
-- **At most three editors at once**, each in its own clone, with 8 GB of memory free, or 12 for the third. One if the user is playing this game. None if they are playing another one.
+- **At most three editors at once**, each in its own clone, with 5 GB of memory free, counting 4 more for each one that has just opened. One if the user is playing this game. None if they are playing another one.
 - `python "<skill>/scripts/turn.py"` hands out the turns, with **one queue for every game on the PC**. It enforces the line above, chooses a free clone and skips whoever stops asking. Nobody opens Unity without it. `deliver.py` asks by itself.
 
 ```powershell
