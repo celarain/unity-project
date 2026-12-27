@@ -17,7 +17,7 @@ import time
 
 TIMEOUT, STOPPED = 124, 75
 DESKTOP = "unity_project_hidden"
-LANES = (0xFF, 0xFF00)          # four physical cores each, so two editors never share them
+LANES = (0xFF, 0xFF00, 0xFF0)   # four physical cores each: two editors never share them, a third takes two from each
 
 
 class Startup(ctypes.Structure):

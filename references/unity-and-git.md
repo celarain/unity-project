@@ -20,7 +20,7 @@ Read this before opening Unity, creating a worktree, merging a card or running a
 
 ## Editor turns
 
-- **At most two editors at once**, each in its own clone, with 8 GB of memory free. One if the user is playing this game. None if they are playing another one.
+- **At most three editors at once**, each in its own clone, with 8 GB of memory free, or 12 for the third. One if the user is playing this game. None if they are playing another one.
 - `python "<skill>/scripts/turn.py"` hands out the turns, with **one queue for every game on the PC**. It enforces the line above, chooses a free clone and skips whoever stops asking. Nobody opens Unity without it. `deliver.py` asks by itself.
 
 ```powershell
@@ -31,7 +31,7 @@ python "<skill>/scripts/turn.py" order "<game>" park/0042 # the coordinator chan
 ```
 
 - `run` closes what it opened if the user starts a game. It knows Steam games. Write any other, and those with an anti-cheat, by program name, in `_worktrees/.turns/games.txt`.
-- Each editor gets **four physical cores of its own**, below-normal priority and `DOTNET_PROCESSOR_COUNT=4`. Two editors tied to the same cores were once the whole reason everything was slow.
+- Each of the first two editors gets **four physical cores of its own**, and a third borrows two from each. All run with below-normal priority and `DOTNET_PROCESSOR_COUNT=4`. Two editors tied to the same cores were once the whole reason everything was slow.
 - Always `-batchmode` with a log. Without output for five minutes, it is stuck: close your own process, by its id, and read the log.
 - Prepare everything before asking for the turn. Compile and test pure C# with `dotnet` outside Unity where the project allows it. Whoever needs no editor stays out of the queue.
 - When something is slow, measure before explaining: how many editor runs, how long each, what the processor is doing.

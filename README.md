@@ -105,7 +105,7 @@ After committing the intended paths, run `python scripts/sync_private.py "<game>
 | [`beacon-wiki/`](assets/wiki_server.py) | Design decisions, proposals, milestones, task history and review evidence |
 | [`beacon-data/`](scripts/deliver.py) | Complete players and ZIPs in `Builds/`, logs in `Logs/` and temporary test output in `Captures/` |
 
-The [delivery](scripts/deliver.py) builds a committed revision in a separate clone, plays it once on a hidden desktop and only then updates the copy you open. One [queue](scripts/turn.py) serves every game on the PC, with two editors at most. The [journal](assets/card.py) copies selected evidence to the wiki. A build or card must still work when temporary captures are gone. See the [release checks](references/delivery.md).
+The [delivery](scripts/deliver.py) builds a committed revision in a separate clone, plays it once on a hidden desktop and only then updates the copy you open. One [queue](scripts/turn.py) serves every game on the PC, with three editors at most. The [journal](assets/card.py) copies selected evidence to the wiki. A build or card must still work when temporary captures are gone. See the [release checks](references/delivery.md).
 
 ### A wiki for each game
 

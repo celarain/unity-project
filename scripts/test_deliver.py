@@ -251,23 +251,27 @@ class TurnTests(unittest.TestCase):
         got, why = turn.decide(self.state, key, clones or [key.split("/")[0]+"-2"], {**self.seen, **seen}, self.now)
         return bool(got), why
 
-    def test_two_editors_from_any_game(self):
+    def test_three_editors_from_any_game(self):
         self.assertTrue(self.ask("park/1")[0])
         self.assertFalse(self.ask("park/2")[0])                     # its only clone is taken
         self.assertTrue(self.ask("moon/1")[0])
         self.assertEqual({t["lane"] for t in self.state["inside"].values()}, {0, 1})
-        self.assertIn("open already", self.ask("reef/1")[1])
+        self.now += turn.GROWING
+        self.assertIn("memory", self.ask("reef/1", free=11)[1])     # the third needs its own share free too
+        self.assertTrue(self.ask("reef/1", free=13)[0])
+        self.assertEqual({t["lane"] for t in self.state["inside"].values()}, {0, 1, 2})
+        self.assertIn("open already", self.ask("cove/1")[1])
         self.assertTrue(self.ask("park/1")[0])                      # asking again keeps the turn
         self.state["inside"].clear()
-        self.assertIn("open already", self.ask("reef/1", editors=["editor 7", "moon-2"])[1])
+        self.assertIn("open already", self.ask("reef/1", editors=["editor 7", "moon-2", "cove-2"])[1])
 
     def test_order_and_silence(self):
-        self.ask("a/1", editors=["x", "y"])
+        self.ask("a/1", editors=["x", "y", "z"])
         self.now += 5
-        self.ask("b/1", editors=["x", "y"])
-        self.assertIn("first go a/1", self.ask("b/1", editors=["x"])[1])
+        self.ask("b/1", editors=["x", "y", "z"])
+        self.assertIn("first go a/1", self.ask("b/1", editors=["x", "y"])[1])
         self.now += turn.SILENT+1
-        self.assertTrue(self.ask("b/1", editors=["x"])[0])
+        self.assertTrue(self.ask("b/1", editors=["x", "y"])[0])
         self.assertEqual(self.state["order"], ["a/1"])
 
     def test_user_games_and_memory(self):
